@@ -5,6 +5,9 @@
 html {
     font-family: var(--font-family);
     scroll-behavior: smooth;
+    /* Evita el pull-to-refresh del navegador/WebView al deslizar desde el
+       borde superior, que provocaba recargas accidentales en la APK. */
+    overscroll-behavior: contain;
 }
 
 body {
@@ -19,6 +22,7 @@ body {
     background-attachment: fixed;
     color: var(--text);
     transition: background-color var(--transition-slow), color var(--transition-slow);
+    overscroll-behavior: contain;
 }
 
 /* Truco del proyecto: el fondo se pinta también aquí para que la imagen

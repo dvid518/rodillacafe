@@ -195,6 +195,13 @@ export class Sidebar {
         txt.textContent = item.titulo
         a.appendChild(txt)
 
+        /* Al navegar desde el sidebar móvil, se cierra el menú */
+        a.addEventListener("click", () => {
+            const aside = document.querySelector(".sidebar")
+            if (aside) aside.classList.remove("sidebar--abierto")
+            aside.dispatchEvent(new CustomEvent("rodilla:sidebar:close", { bubbles: true }))
+        })
+
         return a
     }
 
@@ -213,6 +220,19 @@ export class Sidebar {
         sub.className = "sidebar__sub"
         sub.textContent = "Panel"
         marca.append(enlaceMarca, sub)
+
+        /* Botón de cierre del sidebar en móvil */
+        const btnCerrar = document.createElement("button")
+        btnCerrar.type = "button"
+        btnCerrar.className = "sidebar__close"
+        btnCerrar.setAttribute("aria-label", "Cerrar menú")
+        const icCerrar = icon("x", { size: 24 })
+        if (icCerrar) btnCerrar.appendChild(icCerrar)
+        btnCerrar.addEventListener("click", () => {
+            aside.classList.remove("sidebar--abierto")
+            aside.dispatchEvent(new CustomEvent("rodilla:sidebar:close", { bubbles: true }))
+        })
+        marca.appendChild(btnCerrar)
 
         const nav = document.createElement("nav")
         nav.className = "sidebar__nav"

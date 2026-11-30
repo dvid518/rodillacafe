@@ -2,6 +2,7 @@ import { Router } from "../lib/router.js"
 import { iniciarAnalytics } from "../lib/analytics.js"
 import { SidebarLanding } from "../components/SidebarLanding.js"
 import { TopbarLanding } from "../components/TopbarLanding.js"
+import { instalarPWA, estaPWAInstalada } from "../components/Sidebar.js"
 import { Footer } from "../components/Footer.js"
 import { icon } from "../components/Icon.js"
 import { authService } from "../services/authService.js"
@@ -57,6 +58,7 @@ async function iniciar() {
                 onToggleSidebar: () => document.querySelector(".sidebar")?.classList.toggle("sidebar--abierto"),
                 onToggleTheme: alternarTema,
                 onOpenCarrito: () => document.dispatchEvent(new Event("rodilla:abrir-carrito")),
+                onInstallPWA: estaPWAInstalada() ? null : instalarPWA,
             })
             raizTopbar.replaceChildren(topbar.render())
         } else {

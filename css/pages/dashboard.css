@@ -1101,14 +1101,60 @@ body.dashboard {
    VENTAS — modal de nueva venta con dos columnas
    ========================================================================== */
 
-/* Contenedor del modal: más ancho y rectangular para ventas.
-   Hereda el fondo translúcido (vidrio) de .glass para que no se transparente
-   ni se vea sólido como antes. */
-#ventas-modal .modal-form__contenido,
+/* Contenedor del modal de ventas: más ancho y rectangular.
+   Hereda el fondo translúcido (vidrio) de .glass. */
+#ventas-modal .modal-form__contenido {
+    width: min(1200px, 95vw);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+/* Contenedor del modal de pedidos: se conserva sin cambios para no afectar su */
 #pedidos-modal .modal-form__contenido {
     width: min(1200px, 95vw);
     max-height: 90vh;
     overflow-y: auto;
+}
+
+/* Contenedor del modal de detalle de venta */
+#ventas-detalle-modal .modal-form__contenido {
+    width: min(520px, 92vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 700px) {
+    #ventas-detalle-modal .modal-form__contenido {
+        width: min(96vw, 520px);
+        padding: var(--space-sm);
+    }
+
+    #ventas-detalle-modal .tabla {
+        font-size: 0.8rem;
+    }
+
+    #ventas-detalle-modal .tabla th,
+    #ventas-detalle-modal .tabla td {
+        padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Encabezado del detalle en una columna en móvil */
+    #ventas-detalle-modal > div > .modal-form__campo {
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    /* Botones de acción apilados en móvil */
+    #ventas-detalle-modal .modal-form__acciones {
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    #ventas-detalle-modal .modal-form__acciones .btn {
+        width: 100%;
+    }
 }
 
 /* Alias de tokens: el bloque de ventas se escribió con nombres que no existen
@@ -1570,13 +1616,27 @@ select.input--sm {
         max-height: none;
     }
 
-    .venta-modal .venta-panel__productos {
-        max-height: 40vh;
+    .venta-modal .venta-panel--productos {
+        max-height: 45vh;
+        overflow-y: auto;
     }
 
     .venta-modal .venta-panel--venta {
-        max-height: none;
-        overflow-y: visible;
+        max-height: 45vh;
+        overflow-y: auto;
+    }
+
+    /* Que los botones de acciones del modal de ventas queden siempre visibles */
+    .venta-modal .venta-modal__acciones {
+        position: sticky;
+        bottom: 0;
+        background: var(--glass-surface);
+        padding-top: var(--space-sm);
+        padding-bottom: var(--space-sm);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border);
+        z-index: 1;
     }
 }
 

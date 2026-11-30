@@ -12,7 +12,7 @@ import { userService } from "../../services/userService.js"
 import { authService } from "../../services/authService.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
-import { escaparHTML, formatearPrecio, formatearFecha } from "../../utils/format.js"
+import { escaparHTML, formatearPrecio, formatearFecha, calcularIGVyTotal } from "../../utils/format.js"
 import { generarTicketTermico } from "../../utils/ticket.js"
 import { poblarClientes, nombreUsuario } from "./crud-comun.js"
 import { solicitarAperturaCaja } from "./aperturaCaja.js"
@@ -395,10 +395,9 @@ export async function ventasController(contenedor) {
             listaPedido.appendChild(fila)
         }
 
-        const igv = Number((subTotal * 0.18).toFixed(2))
-        const total = Number((subTotal + igv).toFixed(2))
-        actualizarResumen(subTotal, igv, total)
-        return { subTotal, igv, total }
+        const totales = calcularIGVyTotal(subTotal)
+        actualizarResumen(totales.subTotal, totales.igv, totales.total)
+        return totales
     }
 
     async function seleccionarPedido(idPedido) {
@@ -938,7 +937,7 @@ export async function ventasController(contenedor) {
             ID_Cliente: idCliente,
             ID_AperturaCaja: idApertura,
             ID_Pedido: idPedido,
-            Total: Number(pedidoSeleccionado.Total || 0),
+            Total: totals.total,
             TipoDocumento: tipoDoc,
             ID_MetodoPago: idPago,
             Es_Efectivo: esEfectivo ? '1' : '0',
@@ -1443,38 +1442,150 @@ export async function ventasController(contenedor) {
             vuelto = Number(ventaDet.Vuelto || 0).toFixed(2)
         }
 
-        /* Reservar ventana sincrónicamente (o usar la ya abierta). */
-        const win = winPreabierta || window.open("", "_blank")
-        if (!win) {
-            return notifyWarning("El navegador bloqueó la ventana emergente. Permite ventanas emergentes para Rodilla e intenta de nuevo.")
+        const datosTicket = {
+            ventaId, fecha, cliente, documento, metodoPago: metodo,
+            total, subTotal, igv, items, efectivoRecibido, vuelto,
         }
 
-        try {
-            const blob = await generarTicketTermico({
-                ventaId,
-                fecha,
-                cliente,
-                documento,
-                metodoPago: metodo,
-                total,
-                subTotal,
-                igv,
-                items,
-                efectivoRecibido,
-                vuelto,
-            })
-            const pdfUrl = URL.createObjectURL(blob)
-            win.location.href = pdfUrl
-            win.focus()
-            // Intentar imprimir tras permitir que el visor renderice el PDF.
-            setTimeout(() => {
-                try { win.print() } catch (e) { /* visor PDF puede no exponer print() */ }
-            }, 800)
-        } catch (error) {
-            if (!winPreabierta) win.close()
-            console.error("Error al generar ticket térmico:", error)
-            notifyError("No se pudo generar el ticket térmico")
+        /* Intento 1: ventana emergente con PDF (escritorio / navegadores que lo permiten) */
+        const win = winPreabierta || window.open("", "_blank")
+        if (win) {
+            try {
+                const blob = await generarTicketTermico(datosTicket)
+                const pdfUrl = URL.createObjectURL(blob)
+                win.location.href = pdfUrl
+                win.focus()
+                setTimeout(() => {
+                    try { win.print() } catch (e) {
+                        /* PDF puede no exponer print() en WebView: dejar ventana abierta para imprimir manualmente */
+                        console.warn("[Ticket] win.print() no disponible:", e)
+                    }
+                }, 800)
+                return
+            } catch (error) {
+                if (!winPreabierta) win.close()
+                console.error("Error al generar ticket térmico (PDF):", error)
+            }
         }
+
+        /* Intento 2: fallback HTML en ventana emergente (más compatible con WebView) */
+        const winHtml = winPreabierta || window.open("", "_blank")
+        if (winHtml) {
+            try {
+                const html = generarHTMLTicket(datosTicket)
+                winHtml.document.open()
+                winHtml.document.write(html)
+                winHtml.document.close()
+                winHtml.focus()
+                setTimeout(() => {
+                    try { winHtml.print() } catch (e) {
+                        console.warn("[Ticket] HTML print() no disponible:", e)
+                    }
+                }, 500)
+                return
+            } catch (error) {
+                if (!winPreabierta) winHtml.close()
+                console.error("Error al generar ticket térmico (HTML):", error)
+            }
+        }
+
+        /* Si todo falló: notificar al usuario (nunca fallar silenciosamente) */
+        notifyError("No se pudo generar el ticket térmico. El entorno no permite ventanas emergentes ni impresión automática.")
+    }
+
+    /* Genera una representación HTML del ticket térmico de 80 mm.
+       Se usa como fallback en entornos WebView donde window.open() o
+       la impresión de PDF blob no están disponibles. */
+    function generarHTMLTicket(datos) {
+        const lineas = datos.items.map(it => `
+            <tr>
+                <td style="width:60%">${escapeHtmlTicket(it.nombre)}</td>
+                <td style="width:15%; text-align:center">${it.cantidad}</td>
+                <td style="width:25%; text-align:right">${formatearPrecio(it.precio)}</td>
+                <td style="width:25%; text-align:right">${formatearPrecio(it.subtotal)}</td>
+            </tr>
+        `).join("")
+
+        const efectivoHtml = datos.efectivoRecibido && datos.efectivoRecibido !== "-"
+            ? `
+            <tr><td colspan="2" style="text-align:right"><strong>Efectivo:</strong></td><td colspan="2" style="text-align:right">${formatearPrecio(datos.efectivoRecibido)}</td></tr>
+            <tr><td colspan="2" style="text-align:right"><strong>Vuelto:</strong></td><td colspan="2" style="text-align:right">${formatearPrecio(datos.vuelto)}</td></tr>
+            `
+            : ""
+
+        return `
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Ticket #${datos.ventaId}</title>
+            <style>
+                @page { size: 80mm auto; margin: 0; }
+                * { box-sizing: border-box; }
+                body {
+                    font-family: "Miranda Sans", sans-serif;
+                    font-size: 12px;
+                    color: #000;
+                    padding: 4px;
+                }
+                .ticket { max-width: 80mm; margin: 0 auto; border: 1px solid #000; padding: 4px; }
+                .ticket h1 { font-size: 16px; text-align: center; margin: 4px 0; }
+                .ticket h2 { font-size: 10px; text-align: center; margin: 2px 0; }
+                .ticket p { margin: 2px 0; font-size: 10px; text-align: center; }
+                .ticket table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 10px; }
+                .ticket th, .ticket td { padding: 2px; border-bottom: 1px solid #ccc; text-align: left; }
+                .ticket .right { text-align: right; }
+                .ticket .center { text-align: center; }
+                .ticket .total-row { font-weight: bold; border-top: 2px solid #000; }
+                .ticket .footer { margin-top: 6px; font-size: 9px; text-align: center; }
+                @media print {
+                    body { padding: 0; }
+                    .ticket { border: none; }
+                    .no-print { display: none !important; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="ticket">
+                <h1>Rodilla</h1>
+                <p>Cafetería de especialidad</p>
+                <p>Ticket de venta</p>
+                <p><strong>Venta #${datos.ventaId}</strong></p>
+                <p>Fecha: ${datos.fecha}</p>
+                <p>Cliente: ${datos.cliente}</p>
+                ${datos.documento && datos.documento !== "-" ? `<p>Documento: ${datos.documento}</p>` : ""}
+                <p>Pago: ${datos.metodoPago}</p>
+                <table>
+                    <thead>
+                        <tr><th style="width:60%">Producto</th><th style="width:15%; text-align:center">Cant</th><th style="width:25%; text-align:right">Precio</th><th style="width:25%; text-align:right">Subtotal</th></tr>
+                    </thead>
+                    <tbody>${lineas}</tbody>
+                </table>
+                <table>
+                    <tr><td>Subtotal:</td><td class="right">${formatearPrecio(datos.subTotal)}</td></tr>
+                    <tr><td>IGV (18%):</td><td class="right">${formatearPrecio(datos.igv)}</td></tr>
+                    <tr class="total-row"><td>TOTAL:</td><td class="right">${formatearPrecio(datos.total)}</td></tr>
+                </table>
+                ${efectivoHtml}
+                <p class="footer">Gracias por su visita<br>Vuelva pronto</p>
+            </div>
+            <div class="no-print" style="text-align:center; margin-top:12px;">
+                <button class="btn btn--primary" onclick="window.print()">Imprimir ticket</button>
+                <button class="btn btn--ghost" onclick="window.close()" style="margin-left:8px">Cerrar</button>
+            </div>
+        </body>
+        </html>
+        `
+    }
+
+    /* Función auxiliar para escapar HTML en el ticket */
+    function escapeHtmlTicket(texto) {
+        return String(texto || "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
     }
 
     const btnDetTicket = detModalEl.querySelector("#ventas-detalle-imprimir-ticket")

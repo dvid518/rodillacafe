@@ -13,11 +13,13 @@ export class TopbarLanding {
         onToggleSidebar = null,
         onToggleTheme = null,
         onOpenCarrito = null,
+        onInstallPWA = null,
     } = {}) {
         this.titulo = titulo
         this.onToggleSidebar = onToggleSidebar
         this.onToggleTheme = onToggleTheme
         this.onOpenCarrito = onOpenCarrito
+        this.onInstallPWA = onInstallPWA
     }
 
     _crearBotonCarrito() {
@@ -82,6 +84,17 @@ export class TopbarLanding {
         if (this.onToggleTheme) botonTema.addEventListener("click", this.onToggleTheme)
 
         derecha.append(botonTema)
+
+        if (this.onInstallPWA) {
+            const instalar = document.createElement("button")
+            instalar.className = "topbar__accion"
+            instalar.type = "button"
+            instalar.setAttribute("aria-label", "Instalar aplicación")
+            const icInstalar = icon("download2", { size: 20 })
+            if (icInstalar) instalar.appendChild(icInstalar)
+            instalar.addEventListener("click", this.onInstallPWA)
+            derecha.appendChild(instalar)
+        }
 
         header.append(burger, titulo, derecha)
         return header

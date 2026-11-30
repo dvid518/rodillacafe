@@ -112,8 +112,66 @@ async function iniciar() {
         window.location.href = "/auth.html#/login"
     }
 
+    let sidebarBackdrop = null
+    let sidebarEscapeListener = null
+
     const alternarSidebar = () => {
-        document.querySelector(".sidebar")?.classList.toggle("sidebar--abierto")
+        const sidebar = document.querySelector(".sidebar")
+        if (!sidebar) return
+        const abierto = sidebar.classList.toggle("sidebar--abierto")
+
+        if (abierto) {
+            // Crear backdrop para clic exterior
+            sidebarBackdrop = document.createElement("div")
+            sidebarBackdrop.className = "sidebar-backdrop"
+            sidebarBackdrop.addEventListener("click", () => {
+                sidebar.classList.remove("sidebar--abierto")
+                cerrarSidebarConBackdrop()
+            })
+            // Forzar reflow para transición de opacidad
+            requestAnimationFrame(() => sidebarBackdrop.classList.add("visible"))
+            document.body.appendChild(sidebarBackdrop)
+
+            // Cerrar con Escape
+            sidebarEscapeListener = (e) => {
+                if (e.key === "Escape") {
+                    sidebar.classList.remove("sidebar--abierto")
+                    cerrarSidebarConBackdrop()
+                }
+            }
+            document.addEventListener("keydown", sidebarEscapeListener)
+
+            // Limpiar backdrop/Escape si el sidebar se cierra desde otro lado (X, enlace)
+            const onSidebarClose = () => {
+                if (sidebar.classList.contains("sidebar--abierto")) {
+                    sidebar.classList.remove("sidebar--abierto")
+                    cerrarSidebarConBackdrop()
+                }
+            }
+            sidebar.addEventListener("rodilla:sidebar:close", onSidebarClose, { once: true })
+        } else {
+            cerrarSidebarConBackdrop()
+        }
+    }
+
+    function cerrarSidebarConBackdrop() {
+        if (sidebarBackdrop) {
+            sidebarBackdrop.classList.remove("visible")
+            sidebarBackdrop.addEventListener(
+                "transitionend",
+                () => {
+                    sidebarBackdrop?.remove()
+                    sidebarBackdrop = null
+                },
+                { once: true }
+            )
+        } else {
+            sidebarBackdrop = null
+        }
+        if (sidebarEscapeListener) {
+            document.removeEventListener("keydown", sidebarEscapeListener)
+            sidebarEscapeListener = null
+        }
     }
 
     const alternarTema = () => {

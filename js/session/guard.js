@@ -80,7 +80,10 @@ async function cerrarSesionPorInactividad() {
        publica (la landing) basta con recargar: la sesion queda cerrada y el
        visitante sigue pudiendo navegar sin autenticarse. */
     if (!esPaginaDashboard()) {
-        window.location.reload()
+        const params = new URLSearchParams()
+        params.set("expirada", "1")
+        params.set("redirect", destinoActual())
+        window.location.href = `/auth.html?${params.toString()}`
         return
     }
 
