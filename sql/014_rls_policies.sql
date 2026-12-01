@@ -149,6 +149,13 @@ alter table public."BOLETA"               enable row level security;
 alter table public."FACTURA"              enable row level security;
 alter table public."PAGO_VENTA"           enable row level security;
 alter table public."RESERVA"              enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- VENTA: admin y operativo (cajero/mozo) leen; solo admin escribe
+-- ---------------------------------------------------------------------------
+create policy "p_venta_select_admin_o_operativo"
+    on public."VENTA" for select
+    using (public.is_admin() or public.is_operativo());
 alter table public."MENSAJE"              enable row level security;
 
 -- ---------------------------------------------------------------------------
@@ -229,6 +236,13 @@ create policy "p_cliente_update_own_or_admin"
 create policy "p_cliente_admin_all"
     on public."CLIENTE" for all
     using (public.is_admin()) with check (public.is_admin());
+
+-- ---------------------------------------------------------------------------
+-- CLIENTE: operativo (cajero/mozo) lee la lista para crear pedidos/ventas
+-- ---------------------------------------------------------------------------
+create policy "p_cliente_select_operativo"
+    on public."CLIENTE" for select
+    using (public.is_operativo());
 
 -- ---------------------------------------------------------------------------
 -- PERSONA: dueño o admin

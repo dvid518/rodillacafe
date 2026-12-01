@@ -85,12 +85,12 @@ export async function pedidosController(contenedor) {
        pasa al cajero, no es un caso raro. */
     /* Se puede abrir el alta aunque la lista de clientes esté vacía: dentro
        del modal hay un botón "Nuevo cliente" para crear el primero. */
-    const puedeCrear = esAdmin && tipos.length > 0
+    const puedeCrear = (esAdmin || roles.includes("MOZO") || roles.includes("CAJERO")) && tipos.length > 0
 
     if (!esAdmin) {
         contenedor.querySelectorAll(".js-solo-admin").forEach(el => el.remove())
     }
-    if (esAdmin && clientes.length === 0) {
+    if (clientes.length === 0) {
         aviso.hidden = false
         aviso.textContent = "No hay clientes visibles para tu cuenta: usa «Nuevo cliente» dentro del alta de pedido."
     }
@@ -610,6 +610,8 @@ export async function pedidosController(contenedor) {
     btnGuardar.addEventListener("click", guardar)
     const btnGuardarVenta = modal.querySelector("#pedidos-modal-guardar-venta")
     if (btnGuardarVenta) {
+        // Solo admin y cajero cierran ventas: mozo solo registra el pedido
+        btnGuardarVenta.hidden = !(esAdmin || roles.includes("CAJERO"))
         btnGuardarVenta.addEventListener("click", guardarYProcesarVenta)
     }
     modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(modal) })

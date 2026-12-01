@@ -28,12 +28,24 @@ body.landing {
     overflow: visible;
 }
 
-/* En escritorio sidebar.css fija .sidebar a 100vh (compartido con dashboard,
-   no lo toco). En el landing lo dejo crecer con el contenido para que no se
-   vea cortado ni pegado al borde cuando la pagina mide mas de un viewport. */
-body.landing .sidebar {
-    height: auto;
-    min-height: 100dvh;
+/* Escritorio: sidebar fijo, ocupa todo el alto y no se mueve con el scroll
+   de la página. El contenido va a la derecha con margen para no quedar debajo
+   del sidebar. En móvil sidebar.css ya lo define como position: fixed, así que
+   esto solo aplica en escritorio. */
+@media (min-width: 901px) {
+    .landing-layout {
+        display: block;
+    }
+    body.landing .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100dvh;
+        z-index: calc(var(--z-drawer) + 2);
+    }
+    body.landing .landing-main {
+        margin-left: 250px;
+    }
 }
 
 /* La topbar no se mueve con el scroll del contenido. */

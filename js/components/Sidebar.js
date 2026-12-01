@@ -167,10 +167,10 @@ export class Sidebar {
         if (this.rol === "ADMINISTRADOR") return MENU_ADMIN
         if (this.rol === "CAJERO") return MENU_OPERATIVO
         if (this.rol === "MOZO") {
-            // MOZO no ve la caja: filtrar el ítem "/dashboard/caja"
+            // MOZO crea pedidos pero no cierra ventas: quitar caja y ventas
             return MENU_OPERATIVO.map(grupo => ({
                 ...grupo,
-                items: grupo.items.filter(item => item.seccion !== "/dashboard/caja")
+                items: grupo.items.filter(item => item.seccion !== "/dashboard/caja" && item.seccion !== "/dashboard/ventas")
             }))
         }
         return MENU_CLIENTE
