@@ -88,7 +88,7 @@
                 <aside class="venta-panel venta-panel--venta">
                     <!-- Pedido a Facturar primero: al seleccionarlo se cargan sus productos (solo lectura) -->
                     <div class="venta-campo">
-                        <label class="venta-label">Pedido a Facturar</label>
+                        <label class="venta-label" for="ventas-input-pedido">Pedido a Facturar</label>
                         <div class="venta-pedido-wrap">
                             <input class="input input--sm" type="search" id="ventas-buscar-pedido" placeholder="Buscar por ID, fecha, cliente o total...">
                             <select class="select input--sm" id="ventas-input-pedido"></select>
@@ -99,7 +99,7 @@
                     </div>
 
                     <div class="venta-campo">
-                        <label class="venta-label">Cliente</label>
+                        <label class="venta-label" for="ventas-input-cliente">Cliente</label>
                         <div class="venta-cliente-wrap">
                             <input class="input input--sm" type="search" id="ventas-buscar-cliente" placeholder="Buscar cliente...">
                             <select class="select input--sm" id="ventas-input-cliente"></select>
@@ -108,7 +108,7 @@
                     </div>
 
                     <div class="venta-campo" style="display:flex; align-items:center; gap:10px;">
-                        <label class="venta-label">Cajero</label>
+                        <span class="venta-label">Cajero</span>
                         <span id="venta-cajero-nombre" style="font-weight:600; color:var(--text);">—</span>
                     </div>
 
@@ -137,23 +137,23 @@
                     </div>
 
                     <div class="venta-campo">
-                        <label class="venta-label">Método de pago</label>
+                        <label class="venta-label" for="ventas-input-pago">Método de pago</label>
                         <select class="select input--sm" id="ventas-input-pago"></select>
                     </div>
 
                     <!-- Efectivo recibido: visible solo si el método de pago es Efectivo -->
                     <div class="venta-efectivo" id="venta-efectivo-campo" hidden>
-                        <label class="venta-label">Efectivo recibido</label>
+                        <label class="venta-label" for="ventas-input-pagado">Efectivo recibido</label>
                         <input class="input input--sm" type="number" id="ventas-input-pagado" step="0.01" min="0" placeholder="0.00" disabled>
                     </div>
                     <div id="venta-efectivo-estado" class="venta-efectivo__estado" hidden style="font-size:0.85rem; margin-top:4px;"></div>
                     <div id="venta-efectivo-vuelto" class="venta-efectivo__vuelto" hidden style="font-size:0.85rem; font-weight:600; margin-top:2px;"></div>
 
                     <div class="venta-campo venta-campo--tipo-doc">
-                        <label class="venta-label">Tipo documento</label>
+                        <label class="venta-label" for="ventas-tipo-doc-simple">Tipo documento</label>
                         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                             <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
-                                <input type="radio" name="ventas-tipo-doc" value="simple" checked> Boleta simple
+                                <input type="radio" name="ventas-tipo-doc" value="simple" checked id="ventas-tipo-doc-simple"> Boleta simple
                             </label>
                             <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
                                 <input type="radio" name="ventas-tipo-doc" value="dni"> Boleta con DNI
@@ -169,7 +169,7 @@
 
                     <!-- Campo DNI/RUC: se muestra solo para Boleta con DNI o Factura -->
                     <div class="venta-campo venta-campo--documento" id="venta-documento-campo" hidden>
-                        <label class="venta-label">N° Documento (DNI / RUC)</label>
+                        <label class="venta-label" for="ventas-input-documento">N° Documento (DNI / RUC)</label>
                         <div class="venta-documento-wrap" style="display:flex; gap:var(--space-xs); align-items:flex-end;">
                             <input class="input input--sm" type="text" id="ventas-input-documento" placeholder="Ej. 12345678 o 20123456789" maxlength="11">
                             <button class="btn btn--primary btn--sm" type="button" id="ventas-buscar-documento">Buscar</button>
@@ -185,7 +185,7 @@
 
                     <!-- Datos del cliente encontrado tras buscar DNI/RUC -->
                     <div class="venta-campo venta-campo--cliente-encontrado" id="venta-cliente-encontrado" hidden>
-                        <label class="venta-label">Cliente detectado</label>
+                        <span class="venta-label">Cliente detectado</span>
                         <div id="venta-cliente-datos" class="venta-cliente-datos">
                             <div id="venta-cliente-nombre" style="font-weight:600;"></div>
                             <div id="venta-cliente-doc" style="font-size:0.8rem;"></div>
