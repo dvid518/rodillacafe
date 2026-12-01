@@ -221,19 +221,6 @@ export class Sidebar {
         sub.textContent = "Panel"
         marca.append(enlaceMarca, sub)
 
-        /* Botón de cierre del sidebar en móvil */
-        const btnCerrar = document.createElement("button")
-        btnCerrar.type = "button"
-        btnCerrar.className = "sidebar__close"
-        btnCerrar.setAttribute("aria-label", "Cerrar menú")
-        const icCerrar = icon("x", { size: 24 })
-        if (icCerrar) btnCerrar.appendChild(icCerrar)
-        btnCerrar.addEventListener("click", () => {
-            aside.classList.remove("sidebar--abierto")
-            aside.dispatchEvent(new CustomEvent("rodilla:sidebar:close", { bubbles: true }))
-        })
-        marca.appendChild(btnCerrar)
-
         const nav = document.createElement("nav")
         nav.className = "sidebar__nav"
 
@@ -261,48 +248,9 @@ export class Sidebar {
 
         aside.append(marca, nav)
 
-        /* Bloque de instalación PWA al fondo del sidebar. */
-        const instalacion = document.createElement("ul")
-        instalacion.className = "sidebar__grupo sidebar__grupo--app"
-
-        const etiquetaApp = document.createElement("p")
-        etiquetaApp.className = "sidebar__seccion"
-        etiquetaApp.textContent = "Aplicación"
-
-        const liApp = document.createElement("li")
-        liApp.appendChild(this._crearBotonInstalacion())
-        instalacion.append(etiquetaApp, liApp)
-
-        aside.append(instalacion)
-        // Ya en el DOM: aplicar el estado real (prompt disponible o instalada).
-        actualizarBotonPWA()
         return aside
     }
 
-    /* ========================================================================
-       INSTALACIÓN PWA (la lógica vive arriba, a nivel de módulo)
-       ======================================================================== */
-
-    _crearBotonInstalacion() {
-        const btn = document.createElement("button")
-        btn.id = "sidebar-instalar-pwa"
-        btn.type = "button"
-        btn.className = "sidebar__link"
-
-        const ic = icon("arrow-right", { size: 18 })
-        if (ic) btn.appendChild(ic)
-
-        const txt = document.createElement("span")
-        txt.textContent = "Cómo instalar Rodilla"
-        btn.appendChild(txt)
-
-        btn.addEventListener("click", instalarPWA)
-
-        // Estado inicial oculto hasta saber si aplica (se ajusta al insertarlo).
-        btn.hidden = true
-
-        return btn
-    }
     setSeccion(seccion) {
         this.seccion = seccion
         const aside = document.querySelector(".sidebar")

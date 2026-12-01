@@ -9,23 +9,31 @@
    Layout: sidebar lateral + topbar + main (igual que dashboard)
    -------------------------------------------------------------------------- */
 body.landing {
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100dvh;
+    overflow: visible;
 }
 
 .landing-layout {
     display: grid;
     grid-template-columns: 250px 1fr;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100dvh;
+    overflow: visible;
 }
 
 .landing-main {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100dvh;
+    overflow: visible;
+}
+
+/* En escritorio sidebar.css fija .sidebar a 100vh (compartido con dashboard,
+   no lo toco). En el landing lo dejo crecer con el contenido para que no se
+   vea cortado ni pegado al borde cuando la pagina mide mas de un viewport. */
+body.landing .sidebar {
+    height: auto;
+    min-height: 100dvh;
 }
 
 /* La topbar no se mueve con el scroll del contenido. */
@@ -44,8 +52,24 @@ body.landing {
 }
 
 @media (max-width: 900px) {
+    body.landing {
+        height: auto;
+        overflow: visible;
+    }
+
     .landing-layout {
         grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+    }
+
+    .landing-main {
+        height: auto;
+        overflow: visible;
+    }
+
+    #app {
+        height: auto;
     }
 }
 

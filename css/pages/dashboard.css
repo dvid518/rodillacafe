@@ -61,8 +61,24 @@ body.dashboard {
 }
 
 @media (max-width: 900px) {
+    body.dashboard {
+        height: auto;
+        overflow: visible;
+    }
+
     .dashboard-layout {
         grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+    }
+
+    .dashboard-main {
+        height: auto;
+        overflow: visible;
+    }
+
+    #app {
+        height: auto;
     }
 }
 

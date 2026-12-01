@@ -65,6 +65,42 @@ export class SidebarLanding {
         nav.appendChild(lista)
         aside.append(marca, nav)
 
+        /* Bloque de cuenta: iniciar sesión / crear cuenta */
+        const cuenta = document.createElement("ul")
+        cuenta.className = "sidebar__grupo"
+
+        const btnLogin = document.createElement("button")
+        btnLogin.type = "button"
+        btnLogin.className = "sidebar__link"
+        btnLogin.addEventListener("click", () => {
+            window.location.href = "/auth.html#/login"
+        })
+        const icLogin = icon("log-in", { size: 18 })
+        if (icLogin) btnLogin.appendChild(icLogin)
+        const txtLogin = document.createElement("span")
+        txtLogin.textContent = "Iniciar sesión"
+        btnLogin.appendChild(txtLogin)
+        const liLogin = document.createElement("li")
+        liLogin.appendChild(btnLogin)
+        cuenta.appendChild(liLogin)
+
+        const btnRegistro = document.createElement("button")
+        btnRegistro.type = "button"
+        btnRegistro.className = "sidebar__link"
+        btnRegistro.addEventListener("click", () => {
+            window.location.href = "/auth.html#/register"
+        })
+        const icRegistro = icon("user-plus", { size: 18 })
+        if (icRegistro) btnRegistro.appendChild(icRegistro)
+        const txtRegistro = document.createElement("span")
+        txtRegistro.textContent = "Crear cuenta"
+        btnRegistro.appendChild(txtRegistro)
+        const liRegistro = document.createElement("li")
+        liRegistro.appendChild(btnRegistro)
+        cuenta.appendChild(liRegistro)
+
+        aside.append(cuenta)
+
         return aside
     }
 

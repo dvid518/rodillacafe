@@ -80,6 +80,7 @@ class Footer {
                 a.target = "_blank"
                 a.rel = "noopener noreferrer"
             }
+            if (item.download) a.download = ""
             a.textContent = item.texto
             li.appendChild(a)
             ul.appendChild(li)
@@ -115,6 +116,10 @@ class Footer {
             { texto: "Iniciar sesión", href: "/auth.html#/login" },
             { texto: "Crear cuenta", href: "/auth.html#/register" },
             { texto: "Mi panel", href: "/dashboard.html" },
+        ])
+
+        const app = this._columna("App", [
+            { texto: "Descargar Rodilla", href: "/apk/rodillacafe.apk", download: true },
         ])
 
         // contacto: email, direccion y redes
@@ -157,7 +162,7 @@ class Footer {
         legal.className = "footer__legal"
         legal.textContent = `© ${new Date().getFullYear()} Rodilla · Todos los derechos reservados`
 
-        footer.append(marca, nav, cuenta, contacto, legal)
+        footer.append(marca, nav, cuenta, app, contacto, legal)
         return footer
     }
 

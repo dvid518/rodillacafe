@@ -33,6 +33,8 @@ const CLAVE_TEMA = "rodilla:theme"
 
 let sidebar = null
 let topbar = null
+let sidebarBackdrop = null
+let sidebarEscapeListener = null
 
 async function iniciar() {
     // Analytics antes de cualquier otra cosa: el pageview de la vista actual
@@ -41,6 +43,54 @@ async function iniciar() {
 
     const raizSidebar = document.getElementById("sidebar-root")
     const raizTopbar = document.getElementById("topbar-root")
+
+    /* Abre/cierra el sidebar en móvil con backdrop (clic fuera para cerrar) y Escape. */
+    function alternarSidebar() {
+        const sidebarEl = document.querySelector(".sidebar")
+        if (!sidebarEl) return
+        const abierto = sidebarEl.classList.toggle("sidebar--abierto")
+
+        if (abierto) {
+            sidebarBackdrop = document.createElement("div")
+            sidebarBackdrop.className = "sidebar-backdrop"
+            sidebarBackdrop.addEventListener("click", () => {
+                sidebarEl.classList.remove("sidebar--abierto")
+                cerrarSidebarConBackdrop()
+            })
+            requestAnimationFrame(() => sidebarBackdrop.classList.add("visible"))
+            document.body.appendChild(sidebarBackdrop)
+
+            sidebarEscapeListener = (e) => {
+                if (e.key === "Escape") {
+                    sidebarEl.classList.remove("sidebar--abierto")
+                    cerrarSidebarConBackdrop()
+                }
+            }
+            document.addEventListener("keydown", sidebarEscapeListener)
+        } else {
+            cerrarSidebarConBackdrop()
+        }
+    }
+
+    function cerrarSidebarConBackdrop() {
+        if (sidebarBackdrop) {
+            sidebarBackdrop.classList.remove("visible")
+            sidebarBackdrop.addEventListener(
+                "transitionend",
+                () => {
+                    sidebarBackdrop?.remove()
+                    sidebarBackdrop = null
+                },
+                { once: true }
+            )
+        } else {
+            sidebarBackdrop = null
+        }
+        if (sidebarEscapeListener) {
+            document.removeEventListener("keydown", sidebarEscapeListener)
+            sidebarEscapeListener = null
+        }
+    }
 
     // Sidebar y topbar se pintan YA, sin esperar a Supabase.
     function pintarShell({ seccion = "/" } = {}) {
@@ -55,7 +105,7 @@ async function iniciar() {
             const titulo = RUTAS[seccion]?.titulo || ""
             topbar = new TopbarLanding({
                 titulo,
-                onToggleSidebar: () => document.querySelector(".sidebar")?.classList.toggle("sidebar--abierto"),
+                onToggleSidebar: alternarSidebar,
                 onToggleTheme: alternarTema,
                 onOpenCarrito: () => document.dispatchEvent(new Event("rodilla:abrir-carrito")),
                 onInstallPWA: estaPWAInstalada() ? null : instalarPWA,

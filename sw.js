@@ -148,6 +148,12 @@ self.addEventListener("fetch", (event) => {
             event.respondWith(redPrimero(request))
             return
         }
+        // Vistas del router (fetch con cache: no-store): red primero para no
+        // servir HTML viejo desde la caché, que rompe los controladores.
+        if (/\.html$/i.test(url.pathname)) {
+            event.respondWith(redPrimero(request))
+            return
+        }
         // Imágenes y demás estáticos propios: caché primero.
         event.respondWith(cachePrimero(request))
         return
