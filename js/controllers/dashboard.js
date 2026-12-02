@@ -93,7 +93,9 @@ async function iniciar() {
     // redirigido a auth.html (esa redireccion es informacion tambien).
     iniciarAnalytics()
 
+    console.log("[dashboard] iniciando...")
     const sesion = await guardSesion()
+    console.log("[dashboard] guardSesion retornó:", sesion)
     if (!sesion) return
 
     const [perfil, roles] = await Promise.all([
@@ -103,7 +105,8 @@ async function iniciar() {
 
     const listaRoles = roles.ok && Array.isArray(roles.data) ? roles.data : []
     const rolPrincipal = listaRoles[0] || "CLIENTE"
-    const user = perfil.ok && perfil.data ? perfil.data : sesion.data.user
+    const user = perfil.ok && perfil.data ? perfil.data : sesion.user
+    console.log("[dashboard] user:", user, "rol:", rolPrincipal)
 
     const raizTopbar = document.getElementById("topbar-root")
     let sidebar = null
@@ -212,6 +215,9 @@ async function iniciar() {
 
     // al navegar se resaltan el item del sidebar y el titulo del topbar
     const marcar = () => {
+        // Cerrar sidebar en móvil ANTES de navegar para evitar overlay marrón
+        sidebar.cerrarInmediato()
+
         const ruta = router.obtenerRutaActual()
         sidebar.setSeccion(ruta)
         const titulo = TITULOS[ruta]

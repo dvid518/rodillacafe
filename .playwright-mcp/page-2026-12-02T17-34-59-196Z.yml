@@ -1,0 +1,88 @@
+- generic [ref=f6e2]:
+  - complementary "Navegación del panel" [ref=f6e4]:
+    - generic [ref=f6e5]:
+      - link "Rodilla" [ref=f6e6] [cursor=pointer]:
+        - /url: /
+      - generic [ref=f6e7]: Panel
+    - navigation [ref=f6e8]:
+      - list [ref=f6e9]:
+        - listitem [ref=f6e10]:
+          - link "Panel" [ref=f6e11] [cursor=pointer]:
+            - /url: "#/dashboard/cliente"
+      - list [ref=f6e18]:
+        - paragraph [ref=f6e19]: Mis gestión
+        - listitem [ref=f6e20]:
+          - link "Mis pedidos" [ref=f6e21] [cursor=pointer]:
+            - /url: "#/dashboard/mis-pedidos"
+        - listitem [ref=f6e27]:
+          - link "Mis reservas" [ref=f6e28] [cursor=pointer]:
+            - /url: "#/dashboard/mis-reservas"
+        - listitem [ref=f6e41]:
+          - link "Mis mensajes" [ref=f6e42] [cursor=pointer]:
+            - /url: "#/dashboard/mis-mensajes"
+  - generic [ref=f6e48]:
+    - banner [ref=f6e50]:
+      - heading "Panel" [level=1] [ref=f6e51]
+      - generic [ref=f6e52]:
+        - generic [ref=f6e53]: prueba-cajero@rodilla.test
+        - button "Cambiar a tema claro" [ref=f6e54] [cursor=pointer]
+        - button "Instalar aplicación" [ref=f6e60] [cursor=pointer]
+        - button "Cerrar sesión" [ref=f6e66] [cursor=pointer]
+    - main [ref=f6e72]:
+      - generic [ref=f6e73]:
+        - generic [ref=f6e75]:
+          - generic [ref=f6e76]: Panel de administración
+          - heading "Bienvenido" [level=1] [ref=f6e77]
+          - paragraph [ref=f6e78]: Administra tu cafetería de especialidad Rodilla desde un solo lugar.
+          - generic [ref=f6e79]:
+            - link "Ver pedidos" [ref=f6e80] [cursor=pointer]:
+              - /url: "#/dashboard/pedidos"
+            - link "Gestionar carta" [ref=f6e81] [cursor=pointer]:
+              - /url: "#/dashboard/carta"
+            - button "Actualizar" [ref=f6e82] [cursor=pointer]
+        - generic [ref=f6e91]:
+          - article [ref=f6e92]:
+            - generic [ref=f6e98]: Pedidos
+            - strong [ref=f6e99]: "--"
+            - generic [ref=f6e100]: No disponible
+          - article [ref=f6e101]:
+            - generic [ref=f6e114]: Reservas
+            - strong [ref=f6e115]: "--"
+            - generic [ref=f6e116]: No disponible
+          - article [ref=f6e117]:
+            - generic [ref=f6e123]: Mensajes
+            - strong [ref=f6e124]: "--"
+            - generic [ref=f6e125]: No disponible
+          - article [ref=f6e126]:
+            - generic [ref=f6e135]: Productos
+            - strong [ref=f6e136]: "--"
+            - generic [ref=f6e137]: No disponible
+          - article [ref=f6e138]:
+            - generic [ref=f6e147]: Categorias
+            - strong [ref=f6e148]: "--"
+            - generic [ref=f6e149]: No disponible
+        - generic [ref=f6e150]:
+          - heading "Últimos pedidos" [level=2] [ref=f6e152]
+          - table [ref=f6e154]:
+            - rowgroup [ref=f6e155]:
+              - row [ref=f6e156]:
+                - columnheader "Cliente" [ref=f6e157]
+                - columnheader "Fecha" [ref=f6e158]
+                - columnheader "Total" [ref=f6e159]
+                - columnheader "Estado" [ref=f6e160]
+            - rowgroup [ref=f6e161]:
+              - row [ref=f6e162]:
+                - cell "No se pudieron leer los pedidos" [ref=f6e163]
+        - heading "Ventas por día (últimos 7 días)" [level=2] [ref=f6e166]
+        - generic [ref=f6e169]:
+          - heading "Próximas reservas" [level=2] [ref=f6e171]
+          - table [ref=f6e173]:
+            - rowgroup [ref=f6e174]:
+              - row [ref=f6e175]:
+                - columnheader "Fecha" [ref=f6e176]
+                - columnheader "Hora" [ref=f6e177]
+                - columnheader "Comensales" [ref=f6e178]
+                - columnheader "Estado" [ref=f6e179]
+            - rowgroup [ref=f6e180]:
+              - row [ref=f6e181]:
+                - cell "No se pudieron leer las reservas" [ref=f6e182]

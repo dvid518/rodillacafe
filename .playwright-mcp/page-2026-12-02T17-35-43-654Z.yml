@@ -1,0 +1,134 @@
+- generic [active] [ref=f8e1]:
+  - generic [ref=f8e2]:
+    - complementary "Navegación principal" [ref=f8e3]:
+      - generic [ref=f8e4]:
+        - link "Rodilla" [ref=f8e5] [cursor=pointer]:
+          - /url: "#/"
+        - generic [ref=f8e6]: Cafetería de especialidad
+      - navigation [ref=f8e7]:
+        - list [ref=f8e8]:
+          - listitem [ref=f8e9]:
+            - link "Inicio" [ref=f8e10] [cursor=pointer]:
+              - /url: "#/"
+          - listitem [ref=f8e16]:
+            - link "Menú" [ref=f8e17] [cursor=pointer]:
+              - /url: "#/menu"
+          - listitem [ref=f8e26]:
+            - link "Reservas" [ref=f8e27] [cursor=pointer]:
+              - /url: "#/reservas"
+          - listitem [ref=f8e40]:
+            - link "Nosotros" [ref=f8e41] [cursor=pointer]:
+              - /url: "#/nosotros"
+          - listitem [ref=f8e50]:
+            - link "Contacto" [ref=f8e51] [cursor=pointer]:
+              - /url: "#/contacto"
+      - list [ref=f8e57]:
+        - listitem [ref=f8e58]:
+          - button "Iniciar sesión" [ref=f8e59] [cursor=pointer]
+        - listitem [ref=f8e65]:
+          - button "Crear cuenta" [ref=f8e66] [cursor=pointer]
+    - generic [ref=f8e72]:
+      - banner [ref=f8e74]:
+        - heading "Inicio" [level=1] [ref=f8e75]
+        - generic [ref=f8e76]:
+          - button "Abrir carrito" [ref=f8e77] [cursor=pointer]:
+            - generic [ref=f8e83]: "0"
+          - button "Cambiar a tema claro" [ref=f8e84] [cursor=pointer]
+          - button "Instalar aplicación" [ref=f8e90] [cursor=pointer]
+      - main [ref=f8e96]:
+        - generic [ref=f8e98]:
+          - generic [ref=f8e99]: Cafetería de especialidad
+          - heading "El arte del buen café" [level=1] [ref=f8e100]
+          - paragraph [ref=f8e101]: Descubre nuestra selección de granos de origen, repostería artesanal y un espacio pensado para disfrutar.
+          - generic [ref=f8e102]:
+            - link "Ver menú" [ref=f8e103] [cursor=pointer]:
+              - /url: "#/menu"
+            - link "Reservar mesa" [ref=f8e104] [cursor=pointer]:
+              - /url: "#/reservas"
+        - generic [ref=f8e114]:
+          - heading "Lo más pedido" [level=2] [ref=f8e115]
+          - paragraph [ref=f8e116]: Cuatro favoritos de la casa, listos para llevar.
+        - generic [ref=f8e138]:
+          - article [ref=f8e139]:
+            - heading "Café de origen" [level=3] [ref=f8e148]
+            - paragraph [ref=f8e149]: Granos seleccionados de las mejores fincas, tostados con cuidado cada semana.
+          - article [ref=f8e150]:
+            - heading "Repostería artesanal" [level=3] [ref=f8e158]
+            - paragraph [ref=f8e159]: Preparada diariamente en nuestra cocina, sin conservantes ni atajos.
+          - article [ref=f8e160]:
+            - heading "Espacio para compartir" [level=3] [ref=f8e169]
+            - paragraph [ref=f8e170]: Ideal para reuniones, estudio o trabajo remoto. Wifi y enchufes en cada mesa.
+      - contentinfo [ref=f8e172]:
+        - generic [ref=f8e173]:
+          - link "Rodilla" [ref=f8e174] [cursor=pointer]:
+            - /url: "#/"
+          - paragraph [ref=f8e175]: Cafetería de especialidad
+        - generic [ref=f8e176]:
+          - heading "Navegación" [level=2] [ref=f8e177]
+          - list [ref=f8e178]:
+            - listitem [ref=f8e179]:
+              - link "Inicio" [ref=f8e180] [cursor=pointer]:
+                - /url: "#/"
+            - listitem [ref=f8e181]:
+              - link "Menú" [ref=f8e182] [cursor=pointer]:
+                - /url: "#/menu"
+            - listitem [ref=f8e183]:
+              - link "Reservas" [ref=f8e184] [cursor=pointer]:
+                - /url: "#/reservas"
+            - listitem [ref=f8e185]:
+              - link "Nosotros" [ref=f8e186] [cursor=pointer]:
+                - /url: "#/nosotros"
+            - listitem [ref=f8e187]:
+              - link "Contacto" [ref=f8e188] [cursor=pointer]:
+                - /url: "#/contacto"
+        - generic [ref=f8e189]:
+          - heading "Cuenta" [level=2] [ref=f8e190]
+          - list [ref=f8e191]:
+            - listitem [ref=f8e192]:
+              - link "Iniciar sesión" [ref=f8e193] [cursor=pointer]:
+                - /url: /auth.html#/login
+            - listitem [ref=f8e194]:
+              - link "Crear cuenta" [ref=f8e195] [cursor=pointer]:
+                - /url: /auth.html#/register
+            - listitem [ref=f8e196]:
+              - link "Mi panel" [ref=f8e197] [cursor=pointer]:
+                - /url: /dashboard.html
+        - generic [ref=f8e198]:
+          - heading "App" [level=2] [ref=f8e199]
+          - list [ref=f8e200]:
+            - listitem [ref=f8e201]:
+              - link "Descargar Rodilla" [ref=f8e202] [cursor=pointer]:
+                - /url: /apk/rodillacafe.apk
+        - generic [ref=f8e203]:
+          - heading "Contacto" [level=2] [ref=f8e204]
+          - list [ref=f8e205]:
+            - listitem [ref=f8e206]:
+              - link "hola@rodilla.pe" [ref=f8e207] [cursor=pointer]:
+                - /url: mailto:hola@rodilla.pe
+            - listitem [ref=f8e208]: Av. Principal 123, Ica
+            - listitem [ref=f8e209]:
+              - link "Facebook" [ref=f8e210] [cursor=pointer]:
+                - /url: https://facebook.com/rodilla
+              - link "Instagram" [ref=f8e211] [cursor=pointer]:
+                - /url: https://instagram.com/rodilla
+              - link "WhatsApp" [ref=f8e212] [cursor=pointer]:
+                - /url: https://wa.me/51999999999
+        - paragraph [ref=f8e213]: © 2026 Rodilla · Todos los derechos reservados
+  - complementary [ref=f8e214]:
+    - generic [ref=f8e215]:
+      - generic [ref=f8e216]:
+        - heading "Carrito" [level=2] [ref=f8e217]
+        - paragraph [ref=f8e218]: Productos seleccionados
+      - button "Cerrar carrito" [ref=f8e219] [cursor=pointer]: ×
+    - generic [ref=f8e221]:
+      - heading "Tu carrito está vacío" [level=3] [ref=f8e228]
+      - paragraph [ref=f8e229]: Visita el menú y agrega los productos que deseas pedir.
+      - link "Ver el menú" [ref=f8e230] [cursor=pointer]:
+        - /url: /#/menu
+    - generic [ref=f8e231]:
+      - generic [ref=f8e232]:
+        - generic [ref=f8e233]: "Total:"
+        - strong [ref=f8e234]: S/ 0.00
+      - button "Seguir comprando" [ref=f8e235] [cursor=pointer]
+      - button "Vaciar carrito" [disabled] [ref=f8e236]
+      - button "Realizar pedido" [disabled] [ref=f8e237]

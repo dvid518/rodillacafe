@@ -1,5 +1,5 @@
 import { authService } from "../services/authService.js"
-import { comprobarBackend, limpiarSesion, configInvalida } from "../lib/supabaseClient.js"
+import { comprobarBackend, limpiarSesion, configInvalida, sesionPestanaValida, limpiarSesionPestana } from "../lib/supabaseClient.js"
 
 /* ==========================================================================
    LIMITE DE INACTIVIDAD — 10 minutos, solo para ADMINISTRADOR
@@ -221,14 +221,18 @@ export async function guardSesion() {
     /* La sonda va PRIMERO, y solo en paginas protegidas (guard.js no se
        importa en las publicas). En la landing una caída del backend no debe
        tapar la carta: ahi cada consulta ya distingue "0" de "no disponible". */
+    console.log("[guard] comprobando backend...")
     const backend = await comprobarBackend()
+    console.log("[guard] backend:", backend)
     if (!backend.ok) {
         await limpiarSesion()
         mostrarFalloConexion(backend)
         return null
     }
 
+    console.log("[guard] obteniendo sesión...")
     const sesion = await authService.obtenerSesion()
+    console.log("[guard] sesión:", sesion)
     if (!sesion.ok || !sesion.data) {
         irAAuth()
         return null
@@ -247,10 +251,32 @@ export async function guardSesion() {
 
     // Limite de inactividad: solo el administrador expira tras 10 minutos.
     // Cajero y mozo mantienen la sesion abierta sin limite de tiempo.
-    if (await sesionTieneLimiteInactividad() && sesionExpirada()) {
-        await cerrarSesionPorInactividad()
-        return null
+    // Para CAJERO/MOZO: validar marca de pestaña (sessionStorage).
+    console.log("[guard] obteniendo roles...")
+    const rolesResultado = await authService.obtenerRoles()
+    console.log("[guard] roles:", rolesResultado)
+    if (rolesResultado.ok && Array.isArray(rolesResultado.data)) {
+        const roles = rolesResultado.data
+        // CAJERO/MOZO: la sesión solo es válida en la pestaña donde se hizo login
+        const esOperativo = roles.includes("CAJERO") || roles.includes("MOZO")
+        if (esOperativo && !sesionPestanaValida()) {
+            await limpiarSesion()
+            limpiarSesionPestana()
+            irAAuth()
+            return null
+        }
+        if (roles.includes("ADMINISTRADOR") && sesionExpirada()) {
+            await cerrarSesionPorInactividad()
+            return null
+        }
+    } else {
+        // Si no se pueden obtener roles, asumir limite por seguridad
+        if (sesionExpirada()) {
+            await cerrarSesionPorInactividad()
+            return null
+        }
     }
     iniciarVigilanciaInactividad()
+    console.log("[guard] OK, retornando sesión")
     return sesion.data
 }

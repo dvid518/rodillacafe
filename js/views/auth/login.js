@@ -93,10 +93,12 @@ export async function loginController(contenedor) {
             return mostrarError("El correo no parece válido")
         }
 
+        console.log("[login] Iniciando login para:", email)
         ocupado("Iniciando sesión...")
         loading.show()
         const resultado = await authService.login(email, password)
         loading.hide()
+        console.log("[login] resultado:", resultado)
 
         if (!resultado.ok) {
             libre()
@@ -114,15 +116,20 @@ export async function loginController(contenedor) {
         /* la sesion ya existe: si algo falla ahora, el boton se queda
            deshabilitado para no mandar al usuario a un bucle de recargas */
         const roles = await authService.obtenerRoles()
+        console.log("[login] roles:", roles)
         const lista = roles.ok && Array.isArray(roles.data) ? roles.data : []
         const esEmpleado = lista.some(r => ROLES_EMPLEADO.includes(r))
+        console.log("[login] esEmpleado:", esEmpleado, "lista:", lista)
 
         /* Se inicio sesion correctamente: se marca la ultima actividad para
            contar los 10 minutos de inactividad (no configurables) desde aqui. */
         registrarActividad()
 
         const redirect = leerRedirect()
-        window.location.href = redirect || (esEmpleado ? "/dashboard.html#/dashboard" : "/index.html")
+        console.log("[login] redirect:", redirect)
+        const destino = redirect || (esEmpleado ? "/dashboard.html#/dashboard" : "/index.html")
+        console.log("[login] navegando a:", destino)
+        window.location.href = destino
     }
 
     function irAInicio() {

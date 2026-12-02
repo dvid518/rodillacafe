@@ -1,5 +1,6 @@
 import { guardRol } from "../../session/roleGuard.js"
 import { tableService } from "../../services/tableService.js"
+import { realtimeManager } from "../../services/realtimeManager.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { escaparHTML } from "../../utils/format.js"
@@ -221,6 +222,44 @@ export async function mesasController(contenedor) {
         })
     }
 
+    /* ---------- tiempo real: suscribirse a cambios en MESA ---------- */
+    let unsubscribeMesasRealtime = null
+
+    function aplicarCambioMesa({ eventType, new: nuevo, old: anterior }) {
+        let cambiado = false
+
+        if (eventType === "INSERT" && nuevo) {
+            if (!mesas.some(m => String(m.ID_Mesa) === String(nuevo.ID_Mesa))) {
+                mesas.push(nuevo)
+                cambiado = true
+            }
+        } else if (eventType === "UPDATE" && nuevo) {
+            const idx = mesas.findIndex(m => String(m.ID_Mesa) === String(nuevo.ID_Mesa))
+            if (idx >= 0) {
+                mesas[idx] = nuevo
+                cambiado = true
+            } else {
+                mesas.push(nuevo)
+                cambiado = true
+            }
+        } else if (eventType === "DELETE" && anterior) {
+            const antes = mesas.length
+            mesas = mesas.filter(m => String(m.ID_Mesa) !== String(anterior.ID_Mesa))
+            cambiado = mesas.length !== antes
+        }
+
+        if (cambiado) {
+            pintar()
+        }
+    }
+
+    unsubscribeMesasRealtime = realtimeManager.subscribe({
+        table: "MESA",
+        filter: null,
+        events: ["INSERT", "UPDATE", "DELETE"],
+        onChange: aplicarCambioMesa
+    })
+
     /* ---------- acciones de ficha ---------- */
 
     async function cambiarEstado(id, idEstadoMesa) {
@@ -424,5 +463,6 @@ export async function mesasController(contenedor) {
         cleanupCerrar()
         raiz.removeEventListener("change", onChange)
         raiz.removeEventListener("click", onClick)
+        if (unsubscribeMesasRealtime) unsubscribeMesasRealtime()
     }
 }

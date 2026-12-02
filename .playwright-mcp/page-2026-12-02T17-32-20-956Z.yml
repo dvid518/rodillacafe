@@ -1,0 +1,31 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - heading "Bienvenido a Rodilla" [level=1] [ref=e6]
+        - paragraph [ref=e7]: Tu cafetería de especialidad favorita, ahora más cerca.
+        - list [ref=e8]:
+          - listitem [ref=e9]:
+            - img "check" [ref=e10]
+            - generic [ref=e14]: Pide desde cualquier dispositivo
+          - listitem [ref=e15]:
+            - img "check" [ref=e16]
+            - generic [ref=e20]: Reserva tu mesa en segundos
+          - listitem [ref=e21]:
+            - img "check" [ref=e22]
+            - generic [ref=e26]: Recibe novedades y promociones
+    - generic [ref=e28]:
+      - heading "Iniciar sesión" [level=2] [ref=e29]
+      - paragraph [ref=e30]: Accede con tu correo y contraseña.
+      - generic [ref=e31]:
+        - generic [ref=e32]: Correo electrónico
+        - textbox "Correo electrónico" [ref=e33]: prueba-cajero@rodilla.test
+      - generic [ref=e34]:
+        - generic [ref=e35]: Contraseña
+        - textbox "Contraseña" [ref=e36]: RodillaPruebaCajero2026!
+      - button "Iniciar sesión" [ref=e37] [cursor=pointer]
+      - button "Volver a inicio" [ref=e38] [cursor=pointer]
+      - paragraph [ref=e39]:
+        - text: ¿No tienes cuenta?
+        - link "Regístrate" [ref=e40] [cursor=pointer]:
+          - /url: "#/register"

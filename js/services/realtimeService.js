@@ -1,85 +1,74 @@
-import { supabase } from "../lib/supabaseClient.js"
+import { realtimeManager } from "./realtimeManager.js"
 
 /**
- * Servicio de tiempo real usando Supabase Realtime.
- * Permite suscribirse a cambios en tablas y recibir eventos INSERT/UPDATE/DELETE.
+ * Wrapper de compatibilidad para el API legacy.
+ * Delega al nuevo realtimeManager.
  */
 
-const canales = new Map()
+const canalesLegacy = new Map()
 
 /**
- * Suscribe a cambios en una tabla.
+ * Suscribe a cambios en una tabla (API legacy).
  * @param {string} tabla - Nombre de la tabla (ej: "PEDIDO")
- * @param {Function} callback - Función que recibe { eventType: "INSERT"|"UPDATE"|"DELETE", new: any, old: any }
+ * @param {Function} callback - Función que recibe { eventType, new, old }
  * @param {Object} [filtro] - Filtro opcional { column, value }
  * @returns {Promise<{ ok: boolean, unsubscribe: Function, error?: any }>}
  */
 export async function suscribirse(tabla, callback, filtro = null) {
     const clave = `${tabla}:${filtro ? `${filtro.column}=${filtro.value}` : "all"}`
 
-    // Si ya existe un canal para esta suscripción, reutilizarlo
-    if (canales.has(clave)) {
-        const canal = canales.get(clave)
-        canal.callbacks.push(callback)
+    // Si ya existe un wrapper para esta clave, reutilizar
+    if (canalesLegacy.has(clave)) {
+        const wrapper = canalesLegacy.get(clave)
+        wrapper.callbacks.push(callback)
         return {
             ok: true,
-            unsubscribe: () => desuscribirse(clave, callback)
+            unsubscribe: () => desuscribirLegacy(clave, callback)
         }
     }
 
-    return new Promise((resolve) => {
-        const canal = supabase
-            .channel(`realtime:${clave}`)
-            .on(
-                "postgres_changes",
-                {
-                    event: "*",
-                    schema: "public",
-                    table: tabla,
-                    filter: filtro ? `${filtro.column}=eq.${filtro.value}` : undefined,
-                },
-                (payload) => {
-                    // Notificar a todos los callbacks registrados
-                    canal.callbacks.forEach((cb) => {
-                        try {
-                            cb({
-                                eventType: payload.eventType, // "INSERT" | "UPDATE" | "DELETE"
-                                new: payload.new,
-                                old: payload.old,
-                            })
-                        } catch (e) {
-                            console.error("[realtime] Error en callback:", e)
-                        }
-                    })
-                }
-            )
-            .subscribe((status) => {
-                if (status === "SUBSCRIBED") {
-                    canal.callbacks = [callback]
-                    canales.set(clave, canal)
-                    resolve({
-                        ok: true,
-                        unsubscribe: () => desuscribirse(clave, callback)
-                    })
-                } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-                    resolve({ ok: false, error: { message: `Error suscribiéndose a ${tabla}: ${status}` } })
-                }
-            })
+    // Crear suscripción via manager
+    const unsubscribeManager = realtimeManager.subscribe({
+        table: tabla,
+        filter: filtro,
+        events: null, // "*" = todos
+        onChange: (payload) => {
+            try {
+                callback({
+                    eventType: payload.eventType,
+                    new: payload.new,
+                    old: payload.old,
+                })
+            } catch (e) {
+                console.error("[realtimeService] Error en callback:", e)
+            }
+        }
     })
+
+    const wrapper = {
+        unsubscribeManager,
+        callbacks: [callback]
+    }
+    canalesLegacy.set(clave, wrapper)
+
+    return {
+        ok: true,
+        unsubscribe: () => desuscribirLegacy(clave, callback)
+    }
 }
 
 /**
- * Desuscribe un callback específico de un canal.
+ * Desuscribe un callback específico de un canal legacy.
  */
-function desuscribirse(clave, callback) {
-    const canal = canales.get(clave)
-    if (!canal) return
+function desuscribirLegacy(clave, callback) {
+    const wrapper = canalesLegacy.get(clave)
+    if (!wrapper) return
 
-    canal.callbacks = canal.callbacks.filter((cb) => cb !== callback)
+    wrapper.callbacks = wrapper.callbacks.filter((cb) => cb !== callback)
 
-    if (canal.callbacks.length === 0) {
-        supabase.removeChannel(canal)
-        canales.delete(clave)
+    if (wrapper.callbacks.length === 0) {
+        wrapper.unsubscribeManager()
+        canalesLegacy.delete(clave)
     }
 }
 
@@ -88,19 +77,25 @@ function desuscribirse(clave, callback) {
  */
 export function desuscribirTodos(tabla, filtro = null) {
     const clave = `${tabla}:${filtro ? `${filtro.column}=${filtro.value}` : "all"}`
-    const canal = canales.get(clave)
-    if (canal) {
-        supabase.removeChannel(canal)
-        canales.delete(clave)
+    const wrapper = canalesLegacy.get(clave)
+    if (wrapper) {
+        wrapper.unsubscribeManager()
+        canalesLegacy.delete(clave)
     }
 }
 
 /**
- * Cierra todas las suscripciones activas.
+ * Cierra todas las suscripciones activas (legacy + manager).
  */
 export function cerrarTodo() {
-    for (const [clave, canal] of canales) {
-        supabase.removeChannel(canal)
+    for (const [clave, wrapper] of canalesLegacy) {
+        wrapper.unsubscribeManager()
     }
-    canales.clear()
+    canalesLegacy.clear()
+    // Nota: NO llamamos a realtimeManager.disconnectAll() aquí porque
+    // otras vistas pueden estar usando el manager directamente.
+    // Usar realtimeManager.disconnectAll() solo al hacer logout completo.
 }
+
+// Re-exportar API del manager para migración gradual
+export const { subscribe, onInsert, onUpdate, onDelete, getConnectionState, onConnectionChange, disconnectAll: disconnectAllManager, reconnect } = realtimeManager

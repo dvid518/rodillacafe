@@ -66,7 +66,7 @@
 .modal-content {
     box-sizing: border-box;
     width: 90%;
-    max-width: 450px;
+    max-width: min(450px, calc(100vw - 2rem));
     padding: 30px;
     border-radius: var(--radius-md);
     font-family: inherit;
@@ -213,7 +213,8 @@
 @media (max-width: 600px) {
     .modal-content {
         width: 95%;
-        padding: 20px;
+        max-width: calc(100vw - 1rem);
+        padding: 16px;
     }
 
     .modal-header h2 {

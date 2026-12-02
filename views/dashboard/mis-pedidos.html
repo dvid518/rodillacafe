@@ -4,6 +4,9 @@
             <h1>Mis pedidos</h1>
             <p>Los pedidos que has hecho con tu cuenta.</p>
         </div>
+        <div class="dashboard-seccion__acciones">
+            <button class="btn btn--primary" type="button" id="mis-nuevo-pedido">Nuevo pedido</button>
+        </div>
     </header>
 
     <div class="tabla-container glass">
@@ -49,5 +52,26 @@
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <!-- Modal de creación rápida de pedido -->
+    <div class="modal-form" id="mis-modal-pedido" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="mis-modal-pedido-titulo">
+            <h2 id="mis-modal-pedido-titulo">Nuevo pedido</h2>
+            <div class="cli-pedido-buscar">
+                <re-icon icon="search" weight="filled" size="18" decorative></re-icon>
+                <input class="input input--sm" type="search" id="mis-pedido-buscar" placeholder="Buscar producto...">
+            </div>
+            <div class="cli-pedido-vacio" id="mis-pedido-vacio" hidden>No se encontraron productos.</div>
+            <div class="cli-pedido-grid" id="mis-pedido-grid"></div>
+            <div class="cli-pedido-total">
+                <span>Total</span>
+                <span id="mis-pedido-total-valor">S/ 0.00</span>
+            </div>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="mis-pedido-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="mis-pedido-guardar">Crear pedido</button>
+            </div>
+        </div>
     </div>
 </section>

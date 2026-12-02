@@ -189,6 +189,12 @@ body.dashboard {
     font-size: 0.9rem;
 }
 
+.dashboard-seccion__acciones {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+}
+
 /* ---------- tablas ---------- */
 
 .tabla {
@@ -377,9 +383,18 @@ body.dashboard {
     flex-direction: column;
     gap: var(--space-md);
     width: min(520px, 100%);
+    max-width: calc(100vw - 2rem);
     padding: var(--space-lg);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-md);
+    box-sizing: border-box;
+}
+
+@media (max-width: 480px) {
+    .modal-form__contenido {
+        max-width: calc(100vw - 1rem);
+        padding: var(--space-md);
+    }
 }
 
 .modal-form__contenido h2 {
@@ -1153,6 +1168,13 @@ body.dashboard {
 }
 
 @media (max-width: 700px) {
+    #ventas-modal .modal-form__contenido,
+    #pedidos-modal .modal-form__contenido {
+        width: min(96vw, 1200px);
+        max-width: calc(100vw - 1rem);
+        padding: var(--space-sm);
+    }
+
     #ventas-detalle-modal .modal-form__contenido {
         width: min(96vw, 520px);
         padding: var(--space-sm);

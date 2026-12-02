@@ -4,6 +4,9 @@
             <h1>Mis reservas</h1>
             <p>Tus reservas de mesa.</p>
         </div>
+        <div class="dashboard-seccion__acciones">
+            <button class="btn btn--primary" type="button" id="mis-nueva-reserva">Nueva reserva</button>
+        </div>
     </header>
 
     <div class="tabla-container glass">
@@ -61,5 +64,28 @@
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <!-- Modal de creación rápida de reserva -->
+    <div class="modal-form" id="mis-modal-reserva" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="mis-modal-reserva-titulo">
+            <h2 id="mis-modal-reserva-titulo">Nueva reserva</h2>
+            <label class="modal-form__campo" for="mis-reserva-fecha">
+                Fecha y hora
+                <input class="input" type="datetime-local" id="mis-reserva-fecha" required>
+            </label>
+            <label class="modal-form__campo" for="mis-reserva-personas">
+                Personas
+                <input class="input" type="number" id="mis-reserva-personas" min="1" value="2" required>
+            </label>
+            <label class="modal-form__campo" for="mis-reserva-observacion">
+                Observación
+                <textarea class="input textarea--corta" id="mis-reserva-observacion" rows="3" placeholder="Ej. mesa cerca de la ventana"></textarea>
+            </label>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="mis-reserva-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="mis-reserva-guardar">Reservar</button>
+            </div>
+        </div>
     </div>
 </section>

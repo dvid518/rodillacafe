@@ -7,6 +7,7 @@ import { createLookupGuard } from "./documentLookupUI.js"
 import { cajaService } from "../../services/cajaService.js"
 import { supabase } from "../../lib/supabaseClient.js"
 import { VentaAdapter } from "../../adapters/VentaAdapter.js"
+import { realtimeManager } from "../../services/realtimeManager.js"
 
 import { userService } from "../../services/userService.js"
 import { authService } from "../../services/authService.js"
@@ -696,6 +697,65 @@ export async function ventasController(contenedor) {
 
         pintarOpcionesPedidos()
     }
+
+    /* ---------- tiempo real: suscribirse a cambios en PEDIDO para actualizar select ---------- */
+    let unsubscribePedidosRealtime = null
+
+    function aplicarCambioPedidoVentas({ eventType, new: nuevo, old: anterior }) {
+        // Solo nos interesan pedidos en Situacion 'P' o 'A' (pendientes/aprobados)
+        const esPendiente = (p) => p && (p.Situacion === "P" || p.Situacion === "A")
+        let cambiado = false
+
+        if (eventType === "INSERT" && nuevo && esPendiente(nuevo)) {
+            // Evitar duplicados
+            if (!pedidosPendientes.some(p => String(p.ID_Pedido) === String(nuevo.ID_Pedido))) {
+                pedidosPendientes.unshift(nuevo)
+                pedidosPorId.set(Number(nuevo.ID_Pedido), nuevo)
+                cambiado = true
+            }
+        } else if (eventType === "UPDATE" && nuevo) {
+            const idx = pedidosPendientes.findIndex(p => String(p.ID_Pedido) === String(nuevo.ID_Pedido))
+            const eraPendiente = idx >= 0
+            const ahoraPendiente = esPendiente(nuevo)
+
+            if (eraPendiente && ahoraPendiente) {
+                // Sigue siendo pendiente: actualizar
+                pedidosPendientes[idx] = nuevo
+                pedidosPorId.set(Number(nuevo.ID_Pedido), nuevo)
+                cambiado = true
+            } else if (eraPendiente && !ahoraPendiente) {
+                // Cambió a facturado/anulado: quitar de pendientes
+                pedidosPendientes.splice(idx, 1)
+                pedidosPorId.delete(Number(nuevo.ID_Pedido))
+                cambiado = true
+            } else if (!eraPendiente && ahoraPendiente) {
+                // Era facturado y volvió a pendiente (raro): agregar
+                pedidosPendientes.unshift(nuevo)
+                pedidosPorId.set(Number(nuevo.ID_Pedido), nuevo)
+                cambiado = true
+            }
+            // Si no era ni es pendiente, ignorar
+        } else if (eventType === "DELETE" && anterior) {
+            const idx = pedidosPendientes.findIndex(p => String(p.ID_Pedido) === String(anterior.ID_Pedido))
+            if (idx >= 0) {
+                pedidosPendientes.splice(idx, 1)
+                pedidosPorId.delete(Number(anterior.ID_Pedido))
+                cambiado = true
+            }
+        }
+
+        if (cambiado) {
+            pintarOpcionesPedidos()
+        }
+    }
+
+    // Suscribirse al cargar la vista (no esperar a abrir modal)
+    unsubscribePedidosRealtime = realtimeManager.subscribe({
+        table: "PEDIDO",
+        filter: null,
+        events: ["INSERT", "UPDATE", "DELETE"],
+        onChange: aplicarCambioPedidoVentas
+    })
 
     /* ---------- tipo de documento y búsqueda por DNI/RUC ---------- */
 
@@ -1621,5 +1681,6 @@ export async function ventasController(contenedor) {
         limpiarClienteDocumento()
         window.removeEventListener("keydown", onEscape)
         document.body.classList.remove("sin-scroll")
+        if (unsubscribePedidosRealtime) unsubscribePedidosRealtime()
     }
 }

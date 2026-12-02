@@ -4,7 +4,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js"
 /* ==========================================================================
    CLIENTE SUPABASE
    --------------------------------------------------------------------------
-   Envuelve createClient con dos cosas que el resto del proyecto necesita:
+   Envuelve createClient con tres cosas que el resto del proyecto necesita:
 
    1. `configInvalida`: se detecta en tiempo de import, sin red. Si el host no
       tiene la forma <ref>.supabase.co, ese proyecto no existe (se borro o se
@@ -20,9 +20,12 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js"
       cuando en realidad no hay servidor. Comprobando antes se falla una vez,
       con un mensaje que dice la verdad.
 
-   La sesion guardada se limpia cuando la sonda falla (limpiarSesion): una
-   sesion caducada contra un backend inalcanzable deja al cliente intentando
-   renovar el token en cada carga de pagina.
+   3. Sesión por pestaña para CAJERO/MOZO:
+      El token persiste en localStorage (como siempre). Para que CAJERO/MOZO
+      pierda la sesión al cerrar la pestaña, guardamos una marca en
+      sessionStorage (que el navegador borra al cerrar la pestaña/ventana).
+      En guardSesion() se valida: si hay token en localStorage pero no hay
+      marca en sessionStorage, se limpia la sesión y se redirige al login.
    ========================================================================== */
 
 /** El host de un proyecto de Supabase es siempre <ref>.supabase.co. */
@@ -31,13 +34,79 @@ const CLAVE_VALIDA = typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.
 
 export const configInvalida = !(URL_VALIDA && CLAVE_VALIDA)
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-    },
+let _supabase = null
+
+function crearCliente() {
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+            persistSession: true,        // siempre localStorage
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+        },
+    })
+}
+
+/** Crea u obtiene el cliente único (lazy initialization). */
+function obtenerClienteInterno() {
+    if (!_supabase) {
+        _supabase = crearCliente()
+    }
+    return _supabase
+}
+
+/** Proxy que siempre delega al cliente único (creado bajo demanda). */
+export const supabase = new Proxy({}, {
+    get(_, prop) {
+        const cliente = obtenerClienteInterno()
+        const valor = cliente[prop]
+        return typeof valor === "function" ? valor.bind(cliente) : valor
+    }
 })
+
+/**
+ * Marca esta pestaña como sesión válida para CAJERO/MOZO.
+ * sessionStorage se borra al cerrar la pestaña/ventana.
+ */
+export function marcarSesionPestana() {
+    if (typeof window !== "undefined") {
+        sessionStorage.setItem("rodilla:sesion_pestana", "1")
+    }
+}
+
+/**
+ * Verifica si esta pestaña tiene la marca de sesión válida para CAJERO/MOZO.
+ * @returns {boolean}
+ */
+export function sesionPestanaValida() {
+    if (typeof window === "undefined") return false
+    return sessionStorage.getItem("rodilla:sesion_pestana") === "1"
+}
+
+/**
+ * Limpia la marca de sesión de esta pestaña.
+ */
+export function limpiarSesionPestana() {
+    if (typeof window !== "undefined") {
+        sessionStorage.removeItem("rodilla:sesion_pestana")
+    }
+}
+
+/**
+ * Obtiene el cliente actual (creado bajo demanda).
+ */
+export function obtenerCliente() {
+    return obtenerClienteInterno()
+}
+
+/**
+ * Resetea el cliente al estado inicial (tras logout).
+ */
+export function resetearCliente() {
+    if (_supabase) {
+        _supabase.auth.signOut({ scope: "local" }).catch(() => {})
+        _supabase = null
+    }
+}
 
 /* 6s: un health check contra un host que no resuelve falla en el acto, pero
    contra un host que acepta y no contesta dejaria la pagina colgada. */

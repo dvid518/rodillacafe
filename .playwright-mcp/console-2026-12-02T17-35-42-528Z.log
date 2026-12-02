@@ -1,0 +1,5 @@
+[    1119ms] [INFO] Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner. @ http://localhost:8000/index.html:1
+[    1201ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://zmksxwgikagorgyeyhli.supabase.co/rest/v1/rpc/is_rol:1
+[    1541ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://zmksxwgikagorgyeyhli.supabase.co/rest/v1/PRODUCTO_PUBLICO?select=*&order=N_Producto.asc:1
+[    1544ms] [ERROR] Error al cargar destacados: {code: PGRST301, details: null, hint: null, message: Expected 3 parts in JWT; got 1} @ http://localhost:8000/js/views/landing/home.js:57
+[   12898ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://zmksxwgikagorgyeyhli.supabase.co/auth/v1/logout?scope=global:1

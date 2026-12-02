@@ -1,0 +1,31 @@
+- main [ref=f9e2]:
+  - generic [ref=f9e3]:
+    - complementary [ref=f9e4]:
+      - generic [ref=f9e5]:
+        - heading "Bienvenido a Rodilla" [level=1] [ref=f9e6]
+        - paragraph [ref=f9e7]: Tu cafetería de especialidad favorita, ahora más cerca.
+        - list [ref=f9e8]:
+          - listitem [ref=f9e9]:
+            - img "check" [ref=f9e10]
+            - generic [ref=f9e14]: Pide desde cualquier dispositivo
+          - listitem [ref=f9e15]:
+            - img "check" [ref=f9e16]
+            - generic [ref=f9e20]: Reserva tu mesa en segundos
+          - listitem [ref=f9e21]:
+            - img "check" [ref=f9e22]
+            - generic [ref=f9e26]: Recibe novedades y promociones
+    - generic [ref=f9e28]:
+      - heading "Iniciar sesión" [level=2] [ref=f9e29]
+      - paragraph [ref=f9e30]: Accede con tu correo y contraseña.
+      - generic [ref=f9e31]:
+        - generic [ref=f9e32]: Correo electrónico
+        - textbox "Correo electrónico" [active] [ref=f9e33]
+      - generic [ref=f9e34]:
+        - generic [ref=f9e35]: Contraseña
+        - textbox "Contraseña" [ref=f9e36]
+      - button "Iniciar sesión" [ref=f9e37] [cursor=pointer]
+      - button "Volver a inicio" [ref=f9e38] [cursor=pointer]
+      - paragraph [ref=f9e39]:
+        - text: ¿No tienes cuenta?
+        - link "Regístrate" [ref=f9e40] [cursor=pointer]:
+          - /url: "#/register"

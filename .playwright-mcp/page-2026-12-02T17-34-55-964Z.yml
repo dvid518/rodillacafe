@@ -1,0 +1,31 @@
+- generic [ref=f6e2]:
+  - complementary "Navegación del panel" [ref=f6e4]:
+    - generic [ref=f6e5]:
+      - link "Rodilla" [ref=f6e6] [cursor=pointer]:
+        - /url: /
+      - generic [ref=f6e7]: Panel
+    - navigation [ref=f6e8]:
+      - list [ref=f6e9]:
+        - listitem [ref=f6e10]:
+          - link "Panel" [ref=f6e11] [cursor=pointer]:
+            - /url: "#/dashboard/cliente"
+      - list [ref=f6e18]:
+        - paragraph [ref=f6e19]: Mis gestión
+        - listitem [ref=f6e20]:
+          - link "Mis pedidos" [ref=f6e21] [cursor=pointer]:
+            - /url: "#/dashboard/mis-pedidos"
+        - listitem [ref=f6e27]:
+          - link "Mis reservas" [ref=f6e28] [cursor=pointer]:
+            - /url: "#/dashboard/mis-reservas"
+        - listitem [ref=f6e41]:
+          - link "Mis mensajes" [ref=f6e42] [cursor=pointer]:
+            - /url: "#/dashboard/mis-mensajes"
+  - generic [ref=f6e48]:
+    - banner [ref=f6e50]:
+      - heading "Panel" [level=1] [ref=f6e51]
+      - generic [ref=f6e52]:
+        - generic [ref=f6e53]: prueba-cajero@rodilla.test
+        - button "Cambiar a tema claro" [ref=f6e54] [cursor=pointer]
+        - button "Instalar aplicación" [ref=f6e60] [cursor=pointer]
+        - button "Cerrar sesión" [ref=f6e66] [cursor=pointer]
+    - main [ref=f6e72]

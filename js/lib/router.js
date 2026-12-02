@@ -81,7 +81,7 @@ export class Router {
                 if (typeof limpieza === "function") this.limpieza = limpieza
             }
 
-            nodo.scrollIntoView?.({ block: "start" })
+            // No scrollIntoView: #app ya es el contenedor con scroll propio (overflow-y: auto)
         } catch (error) {
             console.error("Error en router:", error)
             nodo.innerHTML =

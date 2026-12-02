@@ -4,7 +4,7 @@ import { userService } from "../../services/userService.js"
 import { productService } from "../../services/productService.js"
 import { clientService } from "../../services/clientService.js"
 import { authService } from "../../services/authService.js"
-import { suscribirse as suscribirseRealtime } from "../../services/realtimeService.js"
+import { realtimeManager } from "../../services/realtimeManager.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { formatearFecha, formatearPrecio, escaparHTML } from "../../utils/format.js"
@@ -12,7 +12,7 @@ import { unwrapEmbed } from "../../utils/supabaseHelpers.js"
 import {
     ESTADO_PEDIDO, badge, filaVacia, filaError, opcionesEstado, monto,
     abrirModal, cerrarModal, cerrarConEscape, poblarClientes,
-    mapaUsuarios, confirmarBorrado,
+    mapaUsuarios, nombreUsuario, confirmarBorrado,
 } from "./crud-comun.js"
 import { solicitarAperturaCaja } from "./aperturaCaja.js"
 import { cajaService } from "../../services/cajaService.js"
@@ -92,26 +92,52 @@ export async function pedidosController(contenedor) {
 
     /* ---------- tiempo real: suscribirse a cambios en PEDIDO ---------- */
     let unsubscribeRealtime = null
-    await suscribirseRealtime("PEDIDO", (payload) => {
-        const { eventType, new: nuevo, old: anterior } = payload
+
+    // Helper: actualiza array local de forma idempotente por PK
+    function aplicarCambioPedido({ eventType, new: nuevo, old: anterior }) {
+        let cambiado = false
         if (eventType === "INSERT" && nuevo) {
-            // Nuevo pedido: agregar al inicio (orden descendente por fecha)
-            pedidos.unshift(nuevo)
+            // Evitar duplicados: si ya existe el ID, no insertar
+            if (!pedidos.some(p => String(p.ID_Pedido) === String(nuevo.ID_Pedido))) {
+                pedidos.unshift(nuevo)
+                cambiado = true
+            }
         } else if (eventType === "UPDATE" && nuevo) {
-            // Pedido actualizado: reemplazar en el array
             const idx = pedidos.findIndex(p => String(p.ID_Pedido) === String(nuevo.ID_Pedido))
-            if (idx >= 0) pedidos[idx] = nuevo
+            if (idx >= 0) {
+                pedidos[idx] = nuevo
+                cambiado = true
+            } else {
+                // UPDATE puede llegar antes que la carga inicial: agregar
+                pedidos.unshift(nuevo)
+                cambiado = true
+            }
         } else if (eventType === "DELETE" && anterior) {
-            // Pedido eliminado: quitar del array
+            const antes = pedidos.length
             pedidos = pedidos.filter(p => String(p.ID_Pedido) !== String(anterior.ID_Pedido))
+            cambiado = pedidos.length !== antes
         }
-        pintarTabla()
-        // actualizarAvisoCaja es async; lanzamos sin await para no bloquear el callback
-        actualizarAvisoCaja().catch((e) => console.warn("[pedidos] Error actualizando aviso caja:", e))
-    }).then((res) => {
-        if (res.ok) unsubscribeRealtime = res.unsubscribe
-        else console.warn("[pedidos] No se pudo suscribir a tiempo real:", res.error)
+        if (cambiado) {
+            pintarTabla()
+            actualizarAvisoCaja().catch((e) => console.warn("[pedidos] Error actualizando aviso caja:", e))
+        }
+    }
+
+    unsubscribeRealtime = realtimeManager.subscribe({
+        table: "PEDIDO",
+        filter: null,
+        events: ["INSERT", "UPDATE", "DELETE"],
+        onChange: aplicarCambioPedido
     })
+
+    // Indicador visual de estado de conexión (opcional)
+    const estadoBadge = contenedor.querySelector("#pedidos-estado-conexion")
+    if (estadoBadge) {
+        realtimeManager.onConnectionChange((estado) => {
+            estadoBadge.textContent = estado === "connected" ? "● Conectado" : estado === "reconnecting" ? "⟳ Reconectando..." : "○ Desconectado"
+            estadoBadge.className = `estado-conexion estado-conexion--${estado}`
+        })
+    }
 
     /* Se puede abrir el alta aunque la lista de clientes esté vacía: dentro
        del modal hay un botón "Nuevo cliente" para crear el primero. */
@@ -298,7 +324,8 @@ export async function pedidosController(contenedor) {
     }
 
     function registradoPor(pedido) {
-        return usuariosPorId.get(pedido.ID_Usuario) || `Usuario #${pedido.ID_Usuario ?? "?"}`
+        const usuario = usuariosPorId.get(pedido.ID_Usuario)
+        return usuario ? nombreUsuario(usuario) : `Usuario #${pedido.ID_Usuario ?? "?"}`
     }
 
     function iconoBoton(nombre, accion, id, etiqueta, clase = "") {

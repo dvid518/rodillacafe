@@ -263,6 +263,16 @@ export class Sidebar {
             else a.removeAttribute("aria-current")
         })
     }
+
+    /** Cierra el sidebar móvil inmediatamente, sin transición. */
+    cerrarInmediato() {
+        const aside = document.querySelector(".sidebar")
+        if (aside?.classList.contains("sidebar--abierto")) {
+            aside.classList.remove("sidebar--abierto")
+        }
+        const backdrop = document.querySelector(".sidebar-backdrop")
+        if (backdrop) backdrop.remove()
+    }
 }
 
 /* PWA — Requisitos de iconos (pendientes de incorporación por el Product Owner).

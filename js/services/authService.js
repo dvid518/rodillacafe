@@ -1,10 +1,22 @@
 import { AuthAdapter } from "../adapters/AuthAdapter.js"
 import { UserAdapter } from "../adapters/UserAdapter.js"
 import { limpiarActividad } from "../session/guard.js"
+import { marcarSesionPestana, limpiarSesionPestana, resetearCliente } from "../lib/supabaseClient.js"
+
+const ROLES_OPERATIVOS = ["CAJERO", "MOZO"]
 
 async function login(email, password) {
     const resultado = await AuthAdapter.signIn(email, password)
     if (!resultado.ok) return { ok: false, error: { message: "Correo o contraseña incorrectos" } }
+
+    // Marcar pestaña para CAJERO/MOZO: la sesión se pierde al cerrar la pestaña
+    const rolesResultado = await UserAdapter.getRoles()
+    if (rolesResultado.ok && Array.isArray(rolesResultado.data)) {
+        if (rolesResultado.data.some(r => ROLES_OPERATIVOS.includes(r))) {
+            marcarSesionPestana()
+        }
+    }
+
     return { ok: true, data: resultado.data }
 }
 
@@ -17,6 +29,8 @@ async function registro(nombre, email, password) {
 async function logout() {
     const resultado = await AuthAdapter.signOut()
     limpiarActividad()
+    limpiarSesionPestana()
+    resetearCliente()
     return resultado
 }
 

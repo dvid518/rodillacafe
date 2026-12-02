@@ -4,6 +4,9 @@
             <h1>Mis mensajes</h1>
             <p>Los mensajes que has enviado.</p>
         </div>
+        <div class="dashboard-seccion__acciones">
+            <button class="btn btn--primary" type="button" id="mis-nuevo-mensaje">Nuevo mensaje</button>
+        </div>
     </header>
 
     <div class="tabla-container glass">
@@ -55,5 +58,24 @@
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <!-- Modal de creación rápida de mensaje -->
+    <div class="modal-form" id="mis-modal-mensaje" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="mis-modal-mensaje-titulo">
+            <h2 id="mis-modal-mensaje-titulo">Nuevo mensaje</h2>
+            <label class="modal-form__campo" for="mis-mensaje-asunto">
+                Asunto
+                <input class="input" type="text" id="mis-mensaje-asunto" maxlength="100" placeholder="Consulta sobre el local">
+            </label>
+            <label class="modal-form__campo" for="mis-mensaje-texto">
+                Mensaje
+                <textarea class="input textarea--corta" id="mis-mensaje-texto" rows="5" required></textarea>
+            </label>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="mis-mensaje-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="mis-mensaje-guardar">Enviar mensaje</button>
+            </div>
+        </div>
     </div>
 </section>
