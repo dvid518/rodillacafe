@@ -586,6 +586,17 @@ body.dashboard {
     font-size: 0.9rem;
 }
 
+.aviso-caja {
+    margin: var(--space-xs) 0 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--info);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-subtle);
+    font-size: 0.9rem;
+}
+
 .modal-form__aviso {
     margin: 0;
     padding: var(--space-sm) var(--space-md);

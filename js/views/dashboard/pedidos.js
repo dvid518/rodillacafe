@@ -4,6 +4,7 @@ import { userService } from "../../services/userService.js"
 import { productService } from "../../services/productService.js"
 import { clientService } from "../../services/clientService.js"
 import { authService } from "../../services/authService.js"
+import { suscribirse as suscribirseRealtime } from "../../services/realtimeService.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { formatearFecha, formatearPrecio, escaparHTML } from "../../utils/format.js"
@@ -14,6 +15,7 @@ import {
     mapaUsuarios, confirmarBorrado,
 } from "./crud-comun.js"
 import { solicitarAperturaCaja } from "./aperturaCaja.js"
+import { cajaService } from "../../services/cajaService.js"
 
 /* La fila lleva la columna del ID_Pedido: es lo que la identifica de forma
    univoca (el Numero_Pedido alfanumerico se sigue generando y guardando,
@@ -88,6 +90,29 @@ export async function pedidosController(contenedor) {
     const perfil = await authService.obtenerPerfil()
     const miIdUsuario = perfil.ok ? perfil.data?.ID_Usuario : null
 
+    /* ---------- tiempo real: suscribirse a cambios en PEDIDO ---------- */
+    let unsubscribeRealtime = null
+    await suscribirseRealtime("PEDIDO", (payload) => {
+        const { eventType, new: nuevo, old: anterior } = payload
+        if (eventType === "INSERT" && nuevo) {
+            // Nuevo pedido: agregar al inicio (orden descendente por fecha)
+            pedidos.unshift(nuevo)
+        } else if (eventType === "UPDATE" && nuevo) {
+            // Pedido actualizado: reemplazar en el array
+            const idx = pedidos.findIndex(p => String(p.ID_Pedido) === String(nuevo.ID_Pedido))
+            if (idx >= 0) pedidos[idx] = nuevo
+        } else if (eventType === "DELETE" && anterior) {
+            // Pedido eliminado: quitar del array
+            pedidos = pedidos.filter(p => String(p.ID_Pedido) !== String(anterior.ID_Pedido))
+        }
+        pintarTabla()
+        // actualizarAvisoCaja es async; lanzamos sin await para no bloquear el callback
+        actualizarAvisoCaja().catch((e) => console.warn("[pedidos] Error actualizando aviso caja:", e))
+    }).then((res) => {
+        if (res.ok) unsubscribeRealtime = res.unsubscribe
+        else console.warn("[pedidos] No se pudo suscribir a tiempo real:", res.error)
+    })
+
     /* Se puede abrir el alta aunque la lista de clientes esté vacía: dentro
        del modal hay un botón "Nuevo cliente" para crear el primero. */
     const puedeCrear = (esAdmin || roles.includes("MOZO") || roles.includes("CAJERO")) && tipos.length > 0
@@ -99,6 +124,33 @@ export async function pedidosController(contenedor) {
         aviso.hidden = false
         aviso.textContent = "No hay clientes visibles para tu cuenta: usa «Nuevo cliente» dentro del alta de pedido."
     }
+
+    /* ---------- aviso y botón abrir caja para CAJERO con pedidos pendientes ---------- */
+    const esCajero = roles.includes("CAJERO") && !esAdmin
+    const btnAbrirCaja = contenedor.querySelector("#pedidos-abrir-caja")
+    const avisoCaja = contenedor.querySelector("#pedidos-aviso-caja")
+
+    async function actualizarAvisoCaja() {
+        if (!esCajero || !btnAbrirCaja || !avisoCaja) return
+
+        // Contar pedidos pendientes (Situacion 'P')
+        const pendientes = pedidos.filter(p => p.Situacion === "P").length
+
+        // Verificar si hay caja abierta
+        const rApertura = await cajaService.obtenerAperturaAbierta()
+        const hayCajaAbierta = rApertura.ok && rApertura.data
+
+        if (pendientes > 0 && !hayCajaAbierta) {
+            avisoCaja.hidden = false
+            avisoCaja.textContent = `Tienes ${pendientes} pedido${pendientes === 1 ? "" : "s"} pendiente${pendientes === 1 ? "" : "s"} de procesar en Ventas. Abre la caja para continuar.`
+            btnAbrirCaja.hidden = false
+        } else {
+            avisoCaja.hidden = true
+            btnAbrirCaja.hidden = true
+        }
+    }
+
+    await actualizarAvisoCaja()
 
     poblarClientes(selCliente, clientes)
     if (inBuscarCliente) {
@@ -599,6 +651,7 @@ export async function pedidosController(contenedor) {
             notifyError("No se pudo actualizar la lista")
         }
         pintarTabla()
+        await actualizarAvisoCaja()
     }
 
     /* ---------- eventos ---------- */
@@ -614,6 +667,13 @@ export async function pedidosController(contenedor) {
 
     const btnNuevo = contenedor.querySelector("#pedidos-nuevo")
     if (btnNuevo && puedeCrear) btnNuevo.addEventListener("click", abrirNuevo)
+
+    if (btnAbrirCaja) {
+        btnAbrirCaja.addEventListener("click", async () => {
+            await solicitarAperturaCaja()
+            await actualizarAvisoCaja()
+        })
+    }
 
     if (btnNuevoCliente) btnNuevoCliente.addEventListener("click", crearClienteRapido)
 
@@ -696,5 +756,9 @@ export async function pedidosController(contenedor) {
     const cleanup = cerrarConEscape(modal, detalleModal)
     pintarTabla()
 
-    return cleanup
+    // Cleanup combinado: escape + realtime
+    return () => {
+        cleanup()
+        if (unsubscribeRealtime) unsubscribeRealtime()
+    }
 }
