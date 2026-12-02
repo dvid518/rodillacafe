@@ -12,6 +12,11 @@ import { escaparHTML } from "../../utils/format.js"
 export async function solicitarAperturaCaja() {
     const Modal = (await import("../../components/Modal.js")).Modal
 
+    // Si ya hay un turno abierto no hace falta pedir nada. Esta consulta
+    // tambien cubre al llamador que no pudo leer la apertura por RLS.
+    const rAbierta = await cajaService.obtenerAperturaAbierta()
+    if (rAbierta.ok && rAbierta.data) return true
+
     const rCajas = await cajaService.listarCajas()
 
     // Sin permiso para listar cajas (RLS): no bloquear el pedido. El cobro
@@ -76,6 +81,17 @@ export async function solicitarAperturaCaja() {
                     boton.disabled = false
 
                     if (!resultado.ok) {
+                        // Otra pestaña/usuario pudo abrir el turno entre la
+                        // consulta y el insert: el turno existe, se sigue.
+                        const yaAbierta = resultado.error?.code === "23505" ||
+                            /ya hay una caja abierta/i.test(resultado.error?.message || "")
+                        if (yaAbierta) {
+                            notifySuccess("La caja ya estaba abierta")
+                            if (resolveValor) resolveValor(true)
+                            resolveValor = null
+                            m.close()
+                            return
+                        }
                         console.error("Error al aperturar caja:", resultado.error)
                         return notifyError(resultado.error?.message || "No se pudo aperturar la caja")
                     }
