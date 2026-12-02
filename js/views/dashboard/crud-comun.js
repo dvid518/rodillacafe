@@ -124,10 +124,9 @@ export function nombreCliente(cliente) {
 }
 
 /**
- * Llena un <select> con los clientes. RLS solo deja leer CLIENTE al admin, asi
- * que para un cajero esto devuelve una lista vacia sin error: quien llama
- * tiene que decidir si eso significa "no hay clientes" (no es el caso) o
- * "no tienes permiso" (si), y en el segundo caso esconder el formulario.
+ * Llena un <select> con los clientes. Si el rol no puede leer CLIENTE, esto
+ * devuelve una lista vacia sin error: quien llama decide si eso significa "no
+ * hay clientes" (no es el caso) o "no tienes permiso" (si).
  */
 export function poblarClientes(select, clientes, { placeholder = "Seleccionar cliente" } = {}) {
     const lista = Array.isArray(clientes) ? clientes : []

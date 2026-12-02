@@ -279,13 +279,26 @@ export async function ventasController(contenedor) {
         if (Number(idCliente) === ID_CLIENTE_CONSUMIDOR_FINAL) return "Consumidor Final"
 
         const persona = unwrapEmbed(cliente?.PERSONA)
-        const nombre = [persona?.Nombre, persona?.Ap_Paterno].filter(Boolean).join(" ").trim()
+        let nombre = [persona?.Nombre, persona?.Ap_Paterno].filter(Boolean).join(" ").trim()
         if (nombre) return nombre
 
         const empresa = unwrapEmbed(cliente?.EMPRESA)
         if (empresa?.Razon_Social) return empresa.Razon_Social
 
-        return idCliente != null ? `Cliente #${idCliente}` : "Consumidor Final"
+        // RLS: cajero/mozo pueden no ver CLIENTE embebido. Resolver desde la
+        // lista local de clientes y mostrar "ID - Nombre Apellido".
+        if (idCliente != null) {
+            const c = clientes.find(cl => Number(cl.ID_Cliente) === Number(idCliente))
+            if (c) {
+                const p = unwrapEmbed(c.PERSONA)
+                const nom = p ? [p.Nombre, p.Ap_Paterno].filter(Boolean).join(" ").trim() : ""
+                if (nom) return `${idCliente} - ${nom}`
+                const e = unwrapEmbed(c.EMPRESA)
+                if (e?.Razon_Social) return `${idCliente} - ${e.Razon_Social}`
+            }
+            return `Cliente #${idCliente}`
+        }
+        return "Consumidor Final"
     }
 
     function metodoPagoDe(venta) {

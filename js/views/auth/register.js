@@ -10,6 +10,7 @@ export async function registerController(contenedor) {
     const inputConfirm = contenedor.querySelector("#register-confirm")
     const errorEl = contenedor.querySelector("#register-error")
     const boton = contenedor.querySelector("#register-enviar")
+    const btnVolver = contenedor.querySelector("#btn-volver-inicio")
     const loading = new Loading({ mensaje: "Creando tu cuenta..." })
 
     const textoBoton = boton.textContent
@@ -76,8 +77,17 @@ export async function registerController(contenedor) {
         window.location.hash = "/login"
     }
 
+    function irAInicio() {
+        window.location.href = "/index.html"
+    }
+
+    btnVolver.addEventListener("click", irAInicio)
+
     form.addEventListener("submit", onSubmit)
     inputNombre.focus()
 
-    return () => form.removeEventListener("submit", onSubmit)
+    return () => {
+        form.removeEventListener("submit", onSubmit)
+        btnVolver.removeEventListener("click", irAInicio)
+    }
 }

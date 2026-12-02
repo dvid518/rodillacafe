@@ -21,6 +21,7 @@ import { usuariosController } from "../views/dashboard/usuarios.js"
 import { misPedidosController } from "../views/dashboard/mis-pedidos.js"
 import { misReservasController } from "../views/dashboard/mis-reservas.js"
 import { misMensajesController } from "../views/dashboard/mis-mensajes.js"
+import { clienteController } from "../views/dashboard/cliente.js"
 
 /* ==========================================================================
    DASHBOARD — dashboard.html
@@ -53,6 +54,7 @@ const RUTAS = {
     "/dashboard/mis-pedidos":    { vista: "dashboard/mis-pedidos",  controlador: misPedidosController },
     "/dashboard/mis-reservas":   { vista: "dashboard/mis-reservas", controlador: misReservasController },
     "/dashboard/mis-mensajes":   { vista: "dashboard/mis-mensajes", controlador: misMensajesController },
+    "/dashboard/cliente":        { vista: "dashboard/cliente",       controlador: clienteController },
 }
 
 /** Titulo del topbar por ruta. El router pasa ruta.path, sin la barra. */
@@ -74,6 +76,7 @@ const TITULOS = {
     "/dashboard/mis-pedidos":    "Mis pedidos",
     "/dashboard/mis-reservas":   "Mis reservas",
     "/dashboard/mis-mensajes":   "Mis mensajes",
+    "/dashboard/cliente":        "Mi panel",
 }
 
 const CLAVE_TEMA = "rodilla:theme"
@@ -199,6 +202,7 @@ async function iniciar() {
     sidebar = new Sidebar({
         seccion: null,
         rol: rolPrincipal,
+        nombre: perfil.ok && perfil.data ? perfil.data.nombre : "",
         onLogout: cerrarSesion,
     })
     document.getElementById("sidebar-root").replaceChildren(sidebar.render())

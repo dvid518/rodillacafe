@@ -2,11 +2,12 @@ import { authService } from "../services/authService.js"
 import { comprobarBackend, limpiarSesion, configInvalida } from "../lib/supabaseClient.js"
 
 /* ==========================================================================
-   LIMITE DE INACTIVIDAD — 10 minutos, no configurable
+   LIMITE DE INACTIVIDAD — 10 minutos, solo para ADMINISTRADOR
    --------------------------------------------------------------------------
-   La sesion se cierra tras 10 minutos SIN actividad del usuario. Cada
-   interaccion (puntero, teclado, scroll, tactil) renueva la marca. No es un
-   ajuste de usuario: el limite es fijo.
+   La sesion de administrador se cierra tras 10 minutos SIN actividad.
+   Cajero y mozo mantienen la sesion abierta sin limite de tiempo.
+   Cada interaccion (puntero, teclado, scroll, tactil) renueva la marca.
+   No es un ajuste de usuario: el limite es fijo para el administrador.
    ========================================================================== */
 export const LIMITE_INACTIVIDAD_MIN = 10
 const LIMITE_INACTIVIDAD_MS = LIMITE_INACTIVIDAD_MIN * 60 * 1000
@@ -40,6 +41,14 @@ export function sesionExpirada() {
     const ultima = ultimaActividadGuardada()
     if (ultima === null) return false
     return Date.now() - ultima > LIMITE_INACTIVIDAD_MS
+}
+
+/** true si el usuario actual expira por inactividad. Solo ADMINISTRADOR tiene
+   limite; cajero y mozo mantienen la sesion abierta sin limite de tiempo. */
+export async function sesionTieneLimiteInactividad() {
+    const resultado = await authService.obtenerRoles()
+    if (!resultado.ok || !Array.isArray(resultado.data)) return true
+    return resultado.data.includes("ADMINISTRADOR")
 }
 
 let vigilanciaIniciada = false
@@ -236,9 +245,9 @@ export async function guardSesion() {
     // expiracion para no marcar como expirada una sesion sin actividad previa).
     registrarActividad()
 
-    // Limite de inactividad: 10 minutos sin actividad. Superado el limite se
-    // borra la sesion y se envia al login con aviso.
-    if (sesionExpirada()) {
+    // Limite de inactividad: solo el administrador expira tras 10 minutos.
+    // Cajero y mozo mantienen la sesion abierta sin limite de tiempo.
+    if (await sesionTieneLimiteInactividad() && sesionExpirada()) {
         await cerrarSesionPorInactividad()
         return null
     }

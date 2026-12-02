@@ -3,7 +3,6 @@ import { orderService } from "../../services/orderService.js"
 import { userService } from "../../services/userService.js"
 import { productService } from "../../services/productService.js"
 import { clientService } from "../../services/clientService.js"
-import { cajaService } from "../../services/cajaService.js"
 import { authService } from "../../services/authService.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
@@ -27,11 +26,19 @@ export async function pedidosController(contenedor) {
     if (!roles) return
 
     const esAdmin = roles.includes("ADMINISTRADOR")
+    /* El cobro exige rol de caja (usp_FacturarPedido valida CAJERO): el mozo
+       solo registra pedidos. */
+    const puedeVender = esAdmin || roles.includes("CAJERO")
 
     const tbody = contenedor.querySelector("#pedidos-tbody")
     const modal = contenedor.querySelector("#pedidos-modal")
     const detalleModal = contenedor.querySelector("#pedidos-detalle-modal")
     const aviso = contenedor.querySelector("#pedidos-aviso")
+
+    if (!modal) {
+        console.error("[pedidos] no se encontró #pedidos-modal en el HTML de la vista")
+        return
+    }
 
     const titulo = modal.querySelector("#pedidos-modal-titulo")
     const selCliente = modal.querySelector("#pedidos-input-cliente")
@@ -47,6 +54,7 @@ export async function pedidosController(contenedor) {
     const panelVacio = modal.querySelector("#pedidos-productos-vacio")
     const elTotal = modal.querySelector("#pedidos-total")
     const btnGuardar = modal.querySelector("#pedidos-modal-guardar")
+    const btnGuardarVenta = modal.querySelector("#pedidos-modal-guardar-venta")
     const fieldsetItems = modal.querySelector("#pedidos-items-fieldset")
 
     let pedidos = []
@@ -80,9 +88,6 @@ export async function pedidosController(contenedor) {
     const perfil = await authService.obtenerPerfil()
     const miIdUsuario = perfil.ok ? perfil.data?.ID_Usuario : null
 
-    /* Sin lista de clientes no se puede dar de alta un pedido: el desplegable
-       vendria vacio. RLS solo deja leer CLIENTE a un admin, asi que esto le
-       pasa al cajero, no es un caso raro. */
     /* Se puede abrir el alta aunque la lista de clientes esté vacía: dentro
        del modal hay un botón "Nuevo cliente" para crear el primero. */
     const puedeCrear = (esAdmin || roles.includes("MOZO") || roles.includes("CAJERO")) && tipos.length > 0
@@ -167,7 +172,7 @@ export async function pedidosController(contenedor) {
                     <div class="venta-producto-card__nombre">${escaparHTML(p.N_Producto || "Producto")}</div>
                     <div class="venta-producto-card__acciones">
                         <button class="btn-producto-cant" type="button" data-accion="restar" data-id="${p.ID_Producto}" ${sinStock || cantidad === 0 ? "disabled" : ""}>−</button>
-                        <input class="venta-producto-card__cantidad-input" type="number" min="0" value="${cantidad}" data-id="${p.ID_Producto}" ${sinStock ? "disabled" : ""}>
+                        <input class="venta-producto-card__cantidad-input" type="number" id="pedidos-cant-${p.ID_Producto}" name="cantidad-${p.ID_Producto}" min="0" value="${cantidad}" data-id="${p.ID_Producto}" ${sinStock ? "disabled" : ""} aria-label="Cantidad de ${escaparHTML(p.N_Producto || "producto")}">
                         <button class="btn-producto-cant btn-producto-cant--agregar" type="button" data-accion="agregar" data-id="${p.ID_Producto}" ${sinStock ? "disabled" : ""}>+</button>
                     </div>
                     <div class="venta-producto-card__meta">
@@ -224,8 +229,20 @@ export async function pedidosController(contenedor) {
         if (nombre) return nombre
         const empresa = unwrapEmbed(cliente?.EMPRESA)
         if (empresa?.Razon_Social) return empresa.Razon_Social
-        // RLS: cajero/mozo pueden no ver CLIENTE; el id es un dato real
-        return pedido.ID_Cliente ? `Cliente #${pedido.ID_Cliente}` : "—"
+        // RLS: cajero/mozo pueden no ver CLIENTE embebido. Resolver desde la
+        // lista local de clientes y mostrar "ID - Nombre Apellido".
+        if (pedido.ID_Cliente != null) {
+            const c = clientes.find(cl => Number(cl.ID_Cliente) === Number(pedido.ID_Cliente))
+            if (c) {
+                const p = unwrapEmbed(c.PERSONA)
+                const nom = p ? [p.Nombre, p.Ap_Paterno].filter(Boolean).join(" ").trim() : ""
+                if (nom) return `${pedido.ID_Cliente} - ${nom}`
+                const e = unwrapEmbed(c.EMPRESA)
+                if (e?.Razon_Social) return `${pedido.ID_Cliente} - ${e.Razon_Social}`
+            }
+            return `Cliente #${pedido.ID_Cliente}`
+        }
+        return "—"
     }
 
     function registradoPor(pedido) {
@@ -419,6 +436,7 @@ export async function pedidosController(contenedor) {
             panelVacio.textContent = "Selecciona productos para agregar al pedido."
         }
         if (elTotal) elTotal.textContent = monto(0)
+        if (btnGuardarVenta) btnGuardarVenta.hidden = !puedeVender
         pintarProductos()
         abrirModal(modal, selCliente)
     }
@@ -441,6 +459,8 @@ export async function pedidosController(contenedor) {
         // las lineas no se editan: hacerlo exigiria borrar y recrear el
         // detalle. Se cambian desde el pedido del cliente.
         if (fieldsetItems) fieldsetItems.hidden = true
+        // Una edicion no se factura: se oculta el guardar y procesar.
+        if (btnGuardarVenta) btnGuardarVenta.hidden = true
         abrirModal(modal, selEstado || inComensales)
     }
 
@@ -519,24 +539,15 @@ export async function pedidosController(contenedor) {
             return notifyWarning("Todas las cantidades deben ser al menos 1")
         }
 
-        /* Solo CAJERO/ADMIN gestionan el turno antes de vender. MOZO puede
-           registrar el pedido sin caja: el cobro se valida al facturar. */
-        const puedeOperarCaja = esAdmin || roles.includes("CAJERO")
-        if (puedeOperarCaja) {
-            const rApertura = await cajaService.obtenerAperturaAbierta()
-            if (rApertura.ok && !rApertura.data) {
-                const abierta = await solicitarAperturaCaja()
-                if (!abierta) {
-                    return
-                }
-            } else if (!rApertura.ok) {
-                // Sin permiso para consultar el turno: no bloquear el pedido.
-                console.warn("No se pudo consultar la apertura de caja:", rApertura.error)
-            }
-        }
+        /* Solo CAJERO/ADMIN pueden vender. Si no hay turno abierto se pide
+           abrirlo antes de crear el pedido; al abrirlo se sigue con la nueva
+           venta ya precargada. El mozo no llega aquí: su botón no se muestra. */
+        if (!puedeVender) return notifyWarning("Solo caja puede procesar la venta")
 
         btnGuardar.disabled = true
         try {
+            if (!(await solicitarAperturaCaja())) return
+
             const resultado = await orderService.crearPedidoManual({
                 ID_Cliente: idCliente,
                 ID_Usuario: miIdUsuario,
@@ -606,12 +617,12 @@ export async function pedidosController(contenedor) {
 
     if (btnNuevoCliente) btnNuevoCliente.addEventListener("click", crearClienteRapido)
 
-    modal.querySelector("#pedidos-modal-cancelar").addEventListener("click", () => cerrarModal(modal))
-    btnGuardar.addEventListener("click", guardar)
-    const btnGuardarVenta = modal.querySelector("#pedidos-modal-guardar-venta")
+    const btnCancelar = modal.querySelector("#pedidos-modal-cancelar")
+    if (btnCancelar) btnCancelar.addEventListener("click", () => cerrarModal(modal))
+    if (btnGuardar) btnGuardar.addEventListener("click", guardar)
     if (btnGuardarVenta) {
-        // Solo admin y cajero cierran ventas: mozo solo registra el pedido
-        btnGuardarVenta.hidden = !(esAdmin || roles.includes("CAJERO"))
+        // Solo admin y cajero venden: el mozo solo registra el pedido.
+        btnGuardarVenta.hidden = !puedeVender
         btnGuardarVenta.addEventListener("click", guardarYProcesarVenta)
     }
     modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(modal) })
@@ -679,8 +690,8 @@ export async function pedidosController(contenedor) {
     }
 
     const cerrarDetalle = contenedor.querySelector("#pedidos-detalle-cerrar")
-    cerrarDetalle.addEventListener("click", () => cerrarModal(detalleModal))
-    detalleModal.addEventListener("click", e => { if (e.target === detalleModal) cerrarModal(detalleModal) })
+    if (cerrarDetalle) cerrarDetalle.addEventListener("click", () => cerrarModal(detalleModal))
+    if (detalleModal) detalleModal.addEventListener("click", e => { if (e.target === detalleModal) cerrarModal(detalleModal) })
 
     const cleanup = cerrarConEscape(modal, detalleModal)
     pintarTabla()

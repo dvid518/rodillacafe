@@ -1,0 +1,146 @@
+<section class="dashboard-panel">
+    <section class="hero hero--panel hero--compact">
+        <div class="hero__contenido">
+            <span class="hero__etiqueta">Mi panel</span>
+            <h1 class="hero__titulo" id="cliente-bienvenida">Bienvenido</h1>
+            <p class="hero__subtitulo">Tus pedidos, reservas y mensajes en un solo lugar.</p>
+            <div class="hero__acciones">
+                <button class="btn btn--primary" type="button" id="cli-nuevo-mensaje">Nuevo mensaje</button>
+                <button class="btn btn--primary" type="button" id="cli-nueva-reserva">Nueva reserva</button>
+                <button class="btn btn--primary" type="button" id="cli-nuevo-pedido">Nuevo pedido</button>
+            </div>
+        </div>
+    </section>
+
+    <div class="kpis-grid" id="cliente-kpis" aria-live="polite" aria-busy="true">
+        <div class="esqueleto-kpi" aria-hidden="true">
+            <span class="skeleton skeleton--icono-kpi"></span>
+            <span class="skeleton skeleton--etiqueta"></span>
+            <span class="skeleton skeleton--valor"></span>
+            <span class="skeleton skeleton--pie"></span>
+        </div>
+        <div class="esqueleto-kpi" aria-hidden="true">
+            <span class="skeleton skeleton--icono-kpi"></span>
+            <span class="skeleton skeleton--etiqueta"></span>
+            <span class="skeleton skeleton--valor"></span>
+            <span class="skeleton skeleton--pie"></span>
+        </div>
+        <div class="esqueleto-kpi" aria-hidden="true">
+            <span class="skeleton skeleton--icono-kpi"></span>
+            <span class="skeleton skeleton--etiqueta"></span>
+            <span class="skeleton skeleton--valor"></span>
+            <span class="skeleton skeleton--pie"></span>
+        </div>
+    </div>
+
+    <section class="dashboard-seccion">
+        <header class="dashboard-seccion__header"><h2>Tus pedidos recientes</h2></header>
+        <div class="tabla-container glass">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody id="cliente-pedidos-tbody" aria-busy="true"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="dashboard-seccion">
+        <header class="dashboard-seccion__header"><h2>Tus próximas reservas</h2></header>
+        <div class="tabla-container glass">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Comensales</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="cliente-reservas-tbody" aria-busy="true"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="dashboard-seccion">
+        <header class="dashboard-seccion__header"><h2>Tus mensajes recientes</h2></header>
+        <div class="tabla-container glass">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Asunto</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="cliente-mensajes-tbody" aria-busy="true"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Modales de creación rápida desde el panel del cliente -->
+    <div class="modal-form" id="cli-modal-mensaje" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="cli-modal-mensaje-titulo">
+            <h2 id="cli-modal-mensaje-titulo">Nuevo mensaje</h2>
+            <label class="modal-form__campo" for="cli-mensaje-asunto">
+                Asunto
+                <input class="input" type="text" id="cli-mensaje-asunto" maxlength="100" placeholder="Consulta sobre el local">
+            </label>
+            <label class="modal-form__campo" for="cli-mensaje-texto">
+                Mensaje
+                <textarea class="input textarea--corta" id="cli-mensaje-texto" rows="5" required></textarea>
+            </label>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="cli-mensaje-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="cli-mensaje-guardar">Enviar mensaje</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-form" id="cli-modal-reserva" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="cli-modal-reserva-titulo">
+            <h2 id="cli-modal-reserva-titulo">Nueva reserva</h2>
+            <label class="modal-form__campo" for="cli-reserva-fecha">
+                Fecha y hora
+                <input class="input" type="datetime-local" id="cli-reserva-fecha" required>
+            </label>
+            <label class="modal-form__campo" for="cli-reserva-personas">
+                Personas
+                <input class="input" type="number" id="cli-reserva-personas" min="1" value="2" required>
+            </label>
+            <label class="modal-form__campo" for="cli-reserva-observacion">
+                Observación
+                <textarea class="input textarea--corta" id="cli-reserva-observacion" rows="3" placeholder="Ej. mesa cerca de la ventana"></textarea>
+            </label>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="cli-reserva-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="cli-reserva-guardar">Reservar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-form" id="cli-modal-pedido" hidden>
+        <div class="modal-form__contenido glass" role="dialog" aria-modal="true" aria-labelledby="cli-modal-pedido-titulo">
+            <h2 id="cli-modal-pedido-titulo">Nuevo pedido</h2>
+            <div class="cli-pedido-buscar">
+                <re-icon icon="search" weight="filled" size="18" decorative></re-icon>
+                <input class="input input--sm" type="search" id="cli-pedido-buscar" placeholder="Buscar producto...">
+            </div>
+            <div class="cli-pedido-vacio" id="cli-pedido-vacio" hidden>No se encontraron productos.</div>
+            <div class="cli-pedido-grid" id="cli-pedido-grid"></div>
+            <div class="cli-pedido-total">
+                <span>Total</span>
+                <span id="cli-pedido-total-valor">S/ 0.00</span>
+            </div>
+            <div class="modal-form__acciones">
+                <button class="btn btn--ghost" type="button" id="cli-pedido-cancelar">Cancelar</button>
+                <button class="btn btn--primary" type="button" id="cli-pedido-guardar">Crear pedido</button>
+            </div>
+        </div>
+    </div>
+</section>

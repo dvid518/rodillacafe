@@ -7,7 +7,7 @@ import { Footer } from "../components/Footer.js"
 import { icon } from "../components/Icon.js"
 import { authService } from "../services/authService.js"
 import { limpiarSesion } from "../lib/supabaseClient.js"
-import { sesionExpirada, limpiarActividad, iniciarVigilanciaInactividad } from "../session/guard.js"
+import { sesionExpirada, sesionTieneLimiteInactividad, limpiarActividad, iniciarVigilanciaInactividad } from "../session/guard.js"
 import { homeController } from "../views/landing/home.js"
 import { menuController } from "../views/landing/menu.js"
 import { reservasController } from "../views/landing/reservas.js"
@@ -158,16 +158,28 @@ async function iniciar() {
     try {
         let sesion = await authService.obtenerSesion()
 
-        /* Una sesion caducada no debe seguir pintandose como activa: se cierra
-           y la landing queda como visita publica. */
-        if (sesion.ok && sesion.data && sesionExpirada()) {
+        /* Solo el administrador expira por inactividad. Cajero y mozo mantienen
+           la sesion abierta: ni se cierra una sesion caducada ni se vigila. */
+        const tieneLimite = await sesionTieneLimiteInactividad()
+        if (tieneLimite && sesion.ok && sesion.data && sesionExpirada()) {
             await limpiarSesion()
             limpiarActividad()
             sesion = { ok: true, data: null }
         }
 
         const user = sesion.ok && sesion.data ? sesion.data.user : null
-        if (user) iniciarVigilanciaInactividad()
+        if (user && tieneLimite) iniciarVigilanciaInactividad()
+
+        if (sidebar) {
+            sidebar.setSesion({
+                haySesion: !!user,
+                nombre: user?.email || "",
+                onLogout: async () => {
+                    await authService.logout()
+                    window.location.href = "/auth.html#/login"
+                },
+            })
+        }
     } catch (error) {
         console.warn("No se pudo leer la sesion:", error)
     }

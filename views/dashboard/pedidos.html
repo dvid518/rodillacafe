@@ -106,7 +106,7 @@
                 <!-- Derecha: datos de la venta -->
                 <aside class="venta-panel venta-panel--venta">
                     <div class="venta-campo">
-                        <label class="venta-label">Cliente</label>
+                        <label class="venta-label" for="pedidos-input-cliente">Cliente</label>
                         <div class="venta-cliente-wrap">
                             <input class="input input--sm" type="search" id="pedidos-buscar-cliente" placeholder="Buscar cliente...">
                             <select class="select input--sm" id="pedidos-input-cliente"></select>
@@ -115,17 +115,17 @@
                     </div>
 
                     <div class="venta-campo">
-                        <label class="venta-label">Tipo de atención</label>
+                        <label class="venta-label" for="pedidos-input-tipo">Tipo de atención</label>
                         <select class="select input--sm" id="pedidos-input-tipo" required></select>
                     </div>
 
                     <div class="venta-campo">
-                        <label class="venta-label">Comensales</label>
+                        <label class="venta-label" for="pedidos-input-comensales">Comensales</label>
                         <input class="input input--sm" type="number" id="pedidos-input-comensales" value="1" min="1" step="1">
                     </div>
 
                     <div class="venta-campo">
-                        <label class="venta-label">Observación</label>
+                        <label class="venta-label" for="pedidos-input-observacion">Observación</label>
                         <textarea class="input input--sm" id="pedidos-input-observacion" maxlength="200"></textarea>
                     </div>
 
@@ -137,7 +137,7 @@
                     <div class="venta-modal__acciones">
                         <button class="btn btn--ghost" type="button" id="pedidos-modal-cancelar">Cancelar</button>
                         <button class="btn btn--primary" type="button" id="pedidos-modal-guardar">Guardar pedido</button>
-                        <button class="btn btn--primary" type="button" id="pedidos-modal-guardar-venta">Guardar y procesar venta</button>
+                        <button class="btn btn--primary" type="button" id="pedidos-modal-guardar-venta" hidden>Guardar y procesar venta</button>
                     </div>
                 </aside>
             </div>

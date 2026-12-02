@@ -245,6 +245,69 @@ create policy "p_cliente_select_operativo"
     using (public.is_operativo());
 
 -- ---------------------------------------------------------------------------
+-- CAJA: el cajero consulta y opera el turno; el mozo no ve caja
+-- (el bloque "resto de tablas" de más abajo solo deja admin)
+-- ---------------------------------------------------------------------------
+drop policy if exists "p_caja_select_cajero" on public."CAJA";
+create policy "p_caja_select_cajero"
+    on public."CAJA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_caja_update_cajero" on public."CAJA";
+create policy "p_caja_update_cajero"
+    on public."CAJA" for update
+    using (public.is_admin() or public.is_rol('CAJERO'))
+    with check (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_apertura_select_cajero" on public."APERTURA_CAJA";
+create policy "p_apertura_select_cajero"
+    on public."APERTURA_CAJA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_apertura_insert_cajero" on public."APERTURA_CAJA";
+create policy "p_apertura_insert_cajero"
+    on public."APERTURA_CAJA" for insert
+    with check (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_apertura_update_cajero" on public."APERTURA_CAJA";
+create policy "p_apertura_update_cajero"
+    on public."APERTURA_CAJA" for update
+    using (public.is_admin() or public.is_rol('CAJERO'))
+    with check (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_movimiento_select_cajero" on public."MOVIMIENTO_CAJA";
+create policy "p_movimiento_select_cajero"
+    on public."MOVIMIENTO_CAJA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_movimiento_insert_cajero" on public."MOVIMIENTO_CAJA";
+create policy "p_movimiento_insert_cajero"
+    on public."MOVIMIENTO_CAJA" for insert
+    with check (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_concepto_select_cajero" on public."CONCEPTO_CAJA";
+create policy "p_concepto_select_cajero"
+    on public."CONCEPTO_CAJA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_tipo_mov_select_cajero" on public."TIPO_MOVIMIENTO_CAJA";
+create policy "p_tipo_mov_select_cajero"
+    on public."TIPO_MOVIMIENTO_CAJA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+-- La venta y su detalle se leen para listar, ver el detalle e imprimir.
+-- (METODO_PAGO ya tiene p_metodo_pago_select_all)
+drop policy if exists "p_detventa_select_cajero" on public."DETALLE_VENTA";
+create policy "p_detventa_select_cajero"
+    on public."DETALLE_VENTA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+drop policy if exists "p_pagoventa_select_cajero" on public."PAGO_VENTA";
+create policy "p_pagoventa_select_cajero"
+    on public."PAGO_VENTA" for select
+    using (public.is_admin() or public.is_rol('CAJERO'));
+
+-- ---------------------------------------------------------------------------
 -- PERSONA: dueño o admin
 -- ---------------------------------------------------------------------------
 create policy "p_persona_select_own_or_admin"
@@ -280,6 +343,19 @@ create policy "p_persona_update_own_or_admin"
 create policy "p_persona_admin_all"
     on public."PERSONA" for all
     using (public.is_admin()) with check (public.is_admin());
+
+-- PERSONA y EMPRESA: el operativo necesita el nombre para los desplegables y
+-- listados de pedidos/ventas. Sin esto el embed CLIENTE->PERSONA vuelve null
+-- y la interfaz muestra "Cliente #N".
+drop policy if exists "p_persona_select_operativo" on public."PERSONA";
+create policy "p_persona_select_operativo"
+    on public."PERSONA" for select
+    using (public.is_operativo());
+
+drop policy if exists "p_empresa_select_operativo" on public."EMPRESA";
+create policy "p_empresa_select_operativo"
+    on public."EMPRESA" for select
+    using (public.is_operativo());
 
 -- ---------------------------------------------------------------------------
 -- PEDIDO: dueño o admin

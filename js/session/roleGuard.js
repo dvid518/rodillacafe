@@ -11,20 +11,25 @@ export async function guardRol(rolesPermitidos) {
         window.location.href = "/auth.html"
         return null
     }
-    // Limite de inactividad: 10 minutos sin actividad (no configurable).
-    if (sesionExpirada()) {
-        await limpiarSesion()
-        limpiarActividad()
-        window.location.href = "/auth.html?expirada=1"
-        return null
-    }
-    iniciarVigilanciaInactividad()
     const resultado = await userService.obtenerRoles()
     if (!resultado.ok) {
         window.location.href = "/auth.html"
         return null
     }
     const roles = resultado.data
+
+    // Limite de inactividad: 10 minutos sin actividad, solo para ADMINISTRADOR.
+    // Cajero y mozo mantienen la sesion abierta sin limite de tiempo.
+    if (roles.includes("ADMINISTRADOR")) {
+        if (sesionExpirada()) {
+            await limpiarSesion()
+            limpiarActividad()
+            window.location.href = "/auth.html?expirada=1"
+            return null
+        }
+        iniciarVigilanciaInactividad()
+    }
+
     if (!roles.some(rol => rolesPermitidos.includes(rol))) {
         window.location.href = "/index.html"
         return null

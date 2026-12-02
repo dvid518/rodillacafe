@@ -38,6 +38,7 @@ export async function loginController(contenedor) {
     const inputPassword = contenedor.querySelector("#login-password")
     const errorEl = contenedor.querySelector("#login-error")
     const boton = contenedor.querySelector("#login-enviar")
+    const btnVolver = contenedor.querySelector("#btn-volver-inicio")
     const loading = new Loading({ mensaje: "Iniciando sesión..." })
 
     const textoBoton = boton.textContent
@@ -124,8 +125,17 @@ export async function loginController(contenedor) {
         window.location.href = redirect || (esEmpleado ? "/dashboard.html#/dashboard" : "/index.html")
     }
 
+    function irAInicio() {
+        window.location.href = "/index.html"
+    }
+
+    btnVolver.addEventListener("click", irAInicio)
+
     form.addEventListener("submit", onSubmit)
     alEntrar()
 
-    return () => form.removeEventListener("submit", onSubmit)
+    return () => {
+        form.removeEventListener("submit", onSubmit)
+        btnVolver.removeEventListener("click", irAInicio)
+    }
 }

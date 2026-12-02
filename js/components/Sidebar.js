@@ -147,7 +147,7 @@ const MENU_OPERATIVO = [
 
 const MENU_CLIENTE = [
     { titulo: SECCION_GENERAL, items: [
-        { seccion: "/dashboard",             titulo: "Panel",        icono: "layout-dashboard" },
+        { seccion: "/dashboard/cliente",     titulo: "Panel",        icono: "layout-dashboard" },
     ]},
     { titulo: "Mis gestión", items: [
         { seccion: "/dashboard/mis-pedidos", titulo: "Mis pedidos",  icono: "receipt" },
@@ -157,9 +157,10 @@ const MENU_CLIENTE = [
 ]
 
 export class Sidebar {
-    constructor({ seccion = null, rol = "CLIENTE", onLogout = null } = {}) {
+    constructor({ seccion = null, rol = "CLIENTE", nombre = "", onLogout = null } = {}) {
         this.seccion = seccion
         this.rol = rol
+        this.nombre = nombre
         this.onLogout = onLogout
     }
 
@@ -218,7 +219,7 @@ export class Sidebar {
         enlaceMarca.textContent = "Rodilla"
         const sub = document.createElement("span")
         sub.className = "sidebar__sub"
-        sub.textContent = "Panel"
+        sub.textContent = this.nombre ? `${this.nombre} · ${this.rol}` : "Panel"
         marca.append(enlaceMarca, sub)
 
         const nav = document.createElement("nav")
