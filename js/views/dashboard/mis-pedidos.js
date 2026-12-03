@@ -1,11 +1,9 @@
 import { orderService } from "../../services/orderService.js"
 import { productService } from "../../services/productService.js"
 import { formatearFecha, escaparHTML, formatearPrecio } from "../../utils/format.js"
-import { ESTADO_PEDIDO, badge, monto } from "./crud-comun.js"
+import { ESTADO_PEDIDO, badge, monto, abrirModal, cerrarModal, cerrarConEscape } from "./crud-comun.js"
 import { tablaSimple, botonDetalle } from "./mis-comun.js"
-import { Modal } from "../../components/Modal.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
-import { cerrarConEscape } from "./crud-comun.js"
 
 /* Sin Numero_Pedido: el cliente ve fecha, total, estado y el detalle, que es
    lo que le sirve para reconocer un pedido. El identificador alfanumerico se
@@ -137,38 +135,7 @@ export async function misPedidosController(contenedor) {
         elPedidoVacio.textContent = "Selecciona productos para agregar al pedido."
         if (elPedidoTotal) elPedidoTotal.textContent = monto(0)
         pintarProductosPedido()
-
-        // Usar Modal component para abrir
-        const modal = new Modal({
-            title: "Nuevo pedido",
-            body: modalPedido.querySelector(".modal-form__contenido").innerHTML,
-            actions: [
-                { label: "Cancelar", className: "btn btn--ghost", onClick: () => modal.close() },
-                { label: "Crear pedido", className: "btn btn--primary", onClick: guardarPedido }
-            ],
-        })
-        modal.open()
-
-        // Re-bind eventos después de que el modal renderice
-        setTimeout(() => {
-            const nuevoGrid = modal.element.querySelector("#mis-pedido-grid")
-            const nuevoBuscar = modal.element.querySelector("#mis-pedido-buscar")
-            const nuevoTotal = modal.element.querySelector("#mis-pedido-total-valor")
-            const nuevoVacio = modal.element.querySelector("#mis-pedido-vacio")
-
-            if (nuevoGrid) {
-                nuevoGrid.replaceChildren(...elPedidoGrid.children)
-            }
-            if (nuevoBuscar) {
-                nuevoBuscar.value = inPedidoBuscar.value
-                nuevoBuscar.addEventListener("input", () => {
-                    inPedidoBuscar.value = nuevoBuscar.value
-                    pintarProductosPedido()
-                    if (nuevoGrid) nuevoGrid.replaceChildren(...elPedidoGrid.children)
-                    if (nuevoTotal) nuevoTotal.textContent = elPedidoTotal.textContent
-                })
-            }
-        }, 0)
+        abrirModal(modalPedido, inPedidoBuscar)
     }
 
     async function guardarPedido() {
@@ -190,6 +157,7 @@ export async function misPedidosController(contenedor) {
                 return notifyError(resultado.error?.message || "No se pudo crear el pedido")
             }
             notifySuccess("Pedido creado")
+            cerrarModal(modalPedido)
             // Recargar tabla
             cleanupTabla()
             await misPedidosController(contenedor)
@@ -199,18 +167,20 @@ export async function misPedidosController(contenedor) {
     }
 
     /* ---------- eventos ---------- */
-    btnNuevoPedido.addEventListener("click", abrirPedido)
-    // btnPedidoCancelar y click en overlay los maneja el componente Modal
-
-    /* Productos del pedido: eventos delegados al modal. */
-    modalPedido.addEventListener("click", e => {
+    // onclick/oninput, no addEventListener: el controlador se re-ejecuta tras
+    // guardar y addEventListener acumularia un handler mas en cada guardado.
+    btnNuevoPedido.onclick = abrirPedido
+    btnPedidoCancelar.onclick = () => cerrarModal(modalPedido)
+    btnPedidoGuardar.onclick = guardarPedido
+    modalPedido.onclick = e => {
+        if (e.target === modalPedido) return cerrarModal(modalPedido)
         const btn = e.target.closest(".btn-producto-cant")
         if (!btn) return
         const id = Number(btn.dataset.id)
         if (btn.dataset.accion === "agregar") cambiarCantidad(id, 1)
         else if (btn.dataset.accion === "restar") cambiarCantidad(id, -1)
-    })
-    modalPedido.addEventListener("input", e => {
+    }
+    modalPedido.oninput = e => {
         const input = e.target.closest(".cli-producto-card__cantidad-input")
         if (!input) return
         const id = Number(input.dataset.id)
@@ -221,8 +191,9 @@ export async function misPedidosController(contenedor) {
         if (nueva === 0) itemsPedido.delete(id)
         else itemsPedido.set(id, { ID_Producto: Number(p.ID_Producto), Cantidad: nueva, Precio: Number(p.Precio || 0), nombre: p.N_Producto, Imagen: p.Imagen })
         if (elPedidoTotal) elPedidoTotal.textContent = monto(totalPedido())
-    })
-    if (inPedidoBuscar) inPedidoBuscar.addEventListener("input", pintarProductosPedido)
+    }
+    // El buscador vive dentro del modal delegado: solo repinta.
+    inPedidoBuscar.oninput = pintarProductosPedido
 
     cargarProductos()
 

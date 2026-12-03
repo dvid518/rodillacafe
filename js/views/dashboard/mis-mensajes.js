@@ -1,10 +1,8 @@
 import { messageService } from "../../services/messageService.js"
 import { formatearFecha, escaparHTML } from "../../utils/format.js"
-import { ESTADO_MENSAJE, badge } from "./crud-comun.js"
+import { ESTADO_MENSAJE, badge, abrirModal, cerrarModal, cerrarConEscape } from "./crud-comun.js"
 import { tablaSimple } from "./mis-comun.js"
-import { Modal } from "../../components/Modal.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
-import { cerrarConEscape } from "./crud-comun.js"
 
 const CELDAS = 5
 
@@ -63,30 +61,12 @@ export async function misMensajesController(contenedor) {
     function abrirMensaje() {
         inMensajeAsunto.value = ""
         inMensajeTexto.value = ""
-
-        const modal = new Modal({
-            title: "Nuevo mensaje",
-            body: modalMensaje.querySelector(".modal-form__contenido").innerHTML,
-            actions: [
-                { label: "Cancelar", className: "btn btn--ghost", onClick: () => modal.close() },
-                { label: "Enviar mensaje", className: "btn btn--primary", onClick: guardarMensaje }
-            ],
-        })
-        modal.open()
-
-        // Re-bind eventos después de que el modal renderice
-        setTimeout(() => {
-            const nuevoAsunto = modal.element.querySelector("#mis-mensaje-asunto")
-            const nuevoTexto = modal.element.querySelector("#mis-mensaje-texto")
-            if (nuevoAsunto) nuevoAsunto.value = inMensajeAsunto.value
-            if (nuevoTexto) nuevoTexto.value = inMensajeTexto.value
-            if (nuevoAsunto) nuevoAsunto.focus()
-        }, 0)
+        abrirModal(modalMensaje, inMensajeAsunto)
     }
 
     async function guardarMensaje() {
-        const asunto = modalMensaje.querySelector("#mis-mensaje-asunto")?.value || inMensajeAsunto.value
-        const texto = modalMensaje.querySelector("#mis-mensaje-texto")?.value || inMensajeTexto.value
+        const asunto = inMensajeAsunto.value
+        const texto = inMensajeTexto.value
 
         if (!texto.trim()) return notifyWarning("Escribe el mensaje")
 
@@ -98,6 +78,7 @@ export async function misMensajesController(contenedor) {
                 return notifyError(resultado.error?.message || "No se pudo enviar el mensaje")
             }
             notifySuccess("Mensaje enviado")
+            cerrarModal(modalMensaje)
             // Recargar tabla
             cleanupTabla()
             await misMensajesController(contenedor)
@@ -107,8 +88,12 @@ export async function misMensajesController(contenedor) {
     }
 
     /* ---------- eventos ---------- */
-    btnNuevoMensaje.addEventListener("click", abrirMensaje)
-    // btnMensajeCancelar y click en overlay los maneja el componente Modal
+    // onclick, no addEventListener: el controlador se re-ejecuta tras guardar
+    // y addEventListener acumularia un handler mas en cada guardado.
+    btnNuevoMensaje.onclick = abrirMensaje
+    btnMensajeCancelar.onclick = () => cerrarModal(modalMensaje)
+    btnMensajeGuardar.onclick = guardarMensaje
+    modalMensaje.onclick = e => { if (e.target === modalMensaje) cerrarModal(modalMensaje) }
 
     const cleanupModal = cerrarConEscape(modalMensaje)
 

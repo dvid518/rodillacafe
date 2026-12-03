@@ -1,10 +1,8 @@
 import { reservationService } from "../../services/reservationService.js"
 import { formatearFecha, escaparHTML } from "../../utils/format.js"
-import { ESTADO_RESERVA, badge } from "./crud-comun.js"
+import { ESTADO_RESERVA, badge, abrirModal, cerrarModal, cerrarConEscape } from "./crud-comun.js"
 import { tablaSimple, botonDetalle } from "./mis-comun.js"
-import { Modal } from "../../components/Modal.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
-import { cerrarConEscape } from "./crud-comun.js"
 
 const CELDAS = 6
 
@@ -73,32 +71,13 @@ export async function misReservasController(contenedor) {
         const luego = new Date(Date.now() + 3600 * 1000)
         luego.setSeconds(0, 0)
         inReservaFecha.value = aLocalInput(luego.toISOString())
-
-        const modal = new Modal({
-            title: "Nueva reserva",
-            body: modalReserva.querySelector(".modal-form__contenido").innerHTML,
-            actions: [
-                { label: "Cancelar", className: "btn btn--ghost", onClick: () => modal.close() },
-                { label: "Reservar", className: "btn btn--primary", onClick: guardarReserva }
-            ],
-        })
-        modal.open()
-
-        // Re-bind eventos después de que el modal renderice
-        setTimeout(() => {
-            const nuevaFecha = modal.element.querySelector("#mis-reserva-fecha")
-            const nuevasPersonas = modal.element.querySelector("#mis-reserva-personas")
-            const nuevaObs = modal.element.querySelector("#mis-reserva-observacion")
-            if (nuevaFecha) nuevaFecha.value = inReservaFecha.value
-            if (nuevasPersonas) nuevasPersonas.value = inReservaPersonas.value
-            if (nuevaObs) nuevaObs.value = inReservaObservacion.value
-        }, 0)
+        abrirModal(modalReserva, inReservaFecha)
     }
 
     async function guardarReserva() {
-        const fecha = modalReserva.querySelector("#mis-reserva-fecha")?.value || inReservaFecha.value
-        const personas = Number(modalReserva.querySelector("#mis-reserva-personas")?.value || inReservaPersonas.value)
-        const observacion = modalReserva.querySelector("#mis-reserva-observacion")?.value || inReservaObservacion.value
+        const fecha = inReservaFecha.value
+        const personas = Number(inReservaPersonas.value)
+        const observacion = inReservaObservacion.value
 
         if (!fecha) return notifyWarning("Indica la fecha y la hora")
         if (!Number.isFinite(personas) || personas < 1) {
@@ -107,7 +86,7 @@ export async function misReservasController(contenedor) {
 
         btnReservaGuardar.disabled = true
         try {
-            const resultado = await reservationService.crear({
+            const resultado = await reservationService.crearReserva({
                 N_Comensales: personas,
                 F_Reserva: new Date(fecha).toISOString(),
                 Observacion: observacion.trim() || null,
@@ -117,6 +96,7 @@ export async function misReservasController(contenedor) {
                 return notifyError(resultado.error?.message || "No se pudo crear la reserva")
             }
             notifySuccess("Reserva creada")
+            cerrarModal(modalReserva)
             // Recargar tabla
             cleanupTabla()
             await misReservasController(contenedor)
@@ -126,8 +106,12 @@ export async function misReservasController(contenedor) {
     }
 
     /* ---------- eventos ---------- */
-    btnNuevaReserva.addEventListener("click", abrirReserva)
-    // btnReservaCancelar y click en overlay los maneja el componente Modal
+    // onclick, no addEventListener: el controlador se re-ejecuta tras guardar
+    // y addEventListener acumularia un handler mas en cada guardado.
+    btnNuevaReserva.onclick = abrirReserva
+    btnReservaCancelar.onclick = () => cerrarModal(modalReserva)
+    btnReservaGuardar.onclick = guardarReserva
+    modalReserva.onclick = e => { if (e.target === modalReserva) cerrarModal(modalReserva) }
 
     const cleanupModal = cerrarConEscape(modalReserva)
 

@@ -194,7 +194,7 @@ export async function clienteController(contenedor) {
 
         btnReservaGuardar.disabled = true
         try {
-            const resultado = await reservationService.crear({
+            const resultado = await reservationService.crearReserva({
                 N_Comensales: personas,
                 F_Reserva: new Date(inReservaFecha.value).toISOString(),
                 Observacion: inReservaObservacion.value.trim() || null,
