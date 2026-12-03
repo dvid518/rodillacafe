@@ -21,6 +21,10 @@
 
 const BASE_VISTAS = "views/"
 
+function cacheBuster() {
+    return `v=${Date.now()}`
+}
+
 export class Router {
     constructor({ rutas, contenedor, porDefecto = "/" } = {}) {
         this.rutas = rutas || {}
@@ -72,7 +76,7 @@ export class Router {
             // no-store: durante el desarrollo el navegador llegaba a reutilizar
             // un HTML viejo (sin los ids nuevos) mientras el JS ya estaba
             // actualizado, y los controladores fallaban con null.
-            const respuesta = await fetch(`${BASE_VISTAS}${entrada.vista}.html`, { cache: "no-store" })
+            const respuesta = await fetch(`${BASE_VISTAS}${entrada.vista}.html?${cacheBuster()}`, { cache: "no-store" })
             if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status} al pedir ${entrada.vista}`)
             nodo.innerHTML = await respuesta.text()
 

@@ -2,6 +2,7 @@ import { guardRol } from "../../session/roleGuard.js"
 import { reservationService } from "../../services/reservationService.js"
 import { userService } from "../../services/userService.js"
 import { authService } from "../../services/authService.js"
+import { realtimeManager } from "../../services/realtimeManager.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { formatearFecha, escaparHTML } from "../../utils/format.js"
@@ -70,6 +71,23 @@ export async function reservasController(contenedor) {
     clientes = rClientes.ok ? rClientes.data : []
     usuariosPorId = mapaUsuarios(rUsuarios.ok ? rUsuarios.data : [])
     usucre = sesion.ok ? (sesion.data?.Logeo || sesion.data?.email || "WEB") : "WEB"
+
+    // Realtime subscription
+    const unsubscribeRealtime = realtimeManager.subscribe({
+        table: "RESERVA",
+        events: ["INSERT", "UPDATE", "DELETE"],
+        onChange: (payload) => {
+            if (payload.eventType === "INSERT" && payload.new) {
+                reservas.unshift(payload.new)
+            } else if (payload.eventType === "UPDATE" && payload.new) {
+                const idx = reservas.findIndex(r => r.ID_Reserva === payload.new.ID_Reserva)
+                if (idx >= 0) reservas[idx] = payload.new
+            } else if (payload.eventType === "DELETE" && payload.old) {
+                reservas = reservas.filter(r => r.ID_Reserva !== payload.old.ID_Reserva)
+            }
+            pintarTabla()
+        }
+    })
 
     const puedeCrear = esAdmin && clientes.length > 0
 
@@ -264,5 +282,8 @@ export async function reservasController(contenedor) {
     const cleanup = cerrarConEscape(modal)
     pintarTabla()
 
-    return cleanup
+    return () => {
+        cleanup()
+        unsubscribeRealtime()
+    }
 }

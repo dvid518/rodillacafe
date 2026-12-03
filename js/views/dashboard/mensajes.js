@@ -3,6 +3,7 @@ import { guardRol } from "../../session/roleGuard.js"
 import { messageService } from "../../services/messageService.js"
 import { userService } from "../../services/userService.js"
 import { authService } from "../../services/authService.js"
+import { realtimeManager } from "../../services/realtimeManager.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { formatearFecha, escaparHTML } from "../../utils/format.js"
@@ -46,6 +47,21 @@ export async function mensajesController(contenedor) {
     mensajes = rMensajes.ok ? rMensajes.data : []
     clientes = rClientes.ok ? rClientes.data : []
     usucre = sesion.ok ? (sesion.data?.Logeo || sesion.data?.email || "WEB") : "WEB"
+
+    // Realtime subscription
+    const unsubscribeRealtime = realtimeManager.subscribe({
+        table: "MENSAJE",
+        events: ["INSERT", "UPDATE"],
+        onChange: (payload) => {
+            if (payload.eventType === "INSERT" && payload.new) {
+                mensajes.unshift(payload.new)
+            } else if (payload.eventType === "UPDATE" && payload.new) {
+                const idx = mensajes.findIndex(m => m.ID_Mensaje === payload.new.ID_Mensaje)
+                if (idx >= 0) mensajes[idx] = payload.new
+            }
+            pintarTabla()
+        }
+    })
 
     if (!esAdmin) {
         contenedor.querySelectorAll(".js-solo-admin").forEach(el => el.remove())
@@ -145,5 +161,8 @@ export async function mensajesController(contenedor) {
     const cleanup = cerrarConEscape(modal)
     pintarTabla()
 
-    return cleanup
+    return () => {
+        cleanup()
+        unsubscribeRealtime()
+    }
 }

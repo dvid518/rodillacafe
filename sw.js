@@ -13,7 +13,7 @@
      transacciones en esta fase.
    ========================================================================== */
 
-const CACHE_NAME = "rodilla-v4"
+const CACHE_NAME = "rodilla-v5"
 const APP_SHELL = [
     "/",
     "/index.html",
@@ -43,7 +43,9 @@ const APP_SHELL = [
     "/js/utils/supabaseHelpers.js",
     "/js/components/Icon.js",
     "/js/components/Sidebar.js",
+    "/js/components/SidebarLanding.js",
     "/js/components/Topbar.js",
+    "/js/components/TopbarLanding.js",
     "/js/components/Modal.js",
     "/js/components/Notification.js",
     "/js/components/Card.js",
