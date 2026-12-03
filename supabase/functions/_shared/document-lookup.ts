@@ -4,10 +4,10 @@ const MAX_RETRY_DELAY_MS = 2_000
 const DEFAULT_ORIGIN = 'https://rodillacafe.vercel.app'
 
 const DOCUMENTS = {
-    dni: { length: 8, fields: ['nombres', 'apellido_paterno', 'apellido_materno'] },
+    dni: { length: 8, fields: ['nombres', 'apellidoPaterno', 'apellidoMaterno'] },
     ruc: { length: 11, fields: [
-        'nombre_o_razon_social', 'direccion', 'direccion_completa', 'nombre_comercial',
-        'estado', 'condicion', 'distrito', 'provincia', 'departamento', 'telefono', 'email',
+        'razonSocial', 'nombreComercial', 'direccion', 'telefonos',
+        'estado', 'condicion', 'departamento', 'provincia', 'distrito', 'ubigeo'
     ] },
 } as const
 
@@ -16,8 +16,8 @@ const ERRORS = {
     AUTH_REQUIRED: [401, 'Inicia sesión para consultar documentos.'],
     FORBIDDEN: [403, 'No tienes permiso para realizar esta consulta.'],
     NOT_FOUND: [404, 'No se encontró información del documento.'],
-    PROVIDER_AUTH: [502, 'El proveedor rechazó la autorización.'],
-    SECRETS_MISSING: [500, 'La consulta de documentos no está configurada.'],
+    PROVIDER_AUTH: [502, 'El proveedor rechazó la autorización (token inválido).'],
+    SECRETS_MISSING: [500, 'La consulta de documentos no está configurada (falta DNIRUC_TOKEN).'],
     RATE_LIMITED: [429, 'Se alcanzó el límite de consultas del proveedor.'],
     NETWORK_ERROR: [502, 'No se pudo conectar con el proveedor.'],
     TIMEOUT: [504, 'La consulta excedió el tiempo de espera.'],
@@ -43,28 +43,10 @@ class LookupFailure extends Error {
     }
 }
 
-type Dependencies = {
-    getEnv: (name: string) => string | undefined
-    fetch: typeof fetch
-    now?: () => number
-    wallNow?: () => number
-    random?: () => number
-    sleep?: (ms: number) => Promise<void>
-    setTimer?: typeof setTimeout
-    clearTimer?: typeof clearTimeout
-}
-
 function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function documentedAbsence(payload: unknown, kind: keyof typeof DOCUMENTS, document: string): boolean {
-    if (!record(payload) || payload.status !== 404 || typeof payload.message !== 'string') return false
-    const message = payload.message.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\.$/, '')
-    return message === `no se encontro informacion con el numero de ${kind}: ${document}`
-}
-
-// Return seconds, distinguishing an absent header from one that cannot safely be honored.
 function retryAfterSeconds(value: string | null, wallNow: () => number): number | null | undefined {
     if (value === null) return undefined
     if (/^[0-9]+$/.test(value)) {
@@ -76,40 +58,44 @@ function retryAfterSeconds(value: string | null, wallNow: () => number): number 
     return Number.isFinite(date) ? Math.max(0, Math.ceil((date - wallNow()) / 1000)) : null
 }
 
-export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Dependencies) {
+export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: {
+    getEnv: (name: string) => string | undefined
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    now?: () => number
+    wallNow?: () => number
+    random?: () => number
+    sleep?: (ms: number) => Promise<void>
+    setTimer?: (callback: () => void, ms: number) => unknown
+    clearTimer?: (id: unknown) => void
+}) {
     const { getEnv, fetch: fetchImpl, now = () => performance.now(), wallNow = Date.now,
         random = Math.random, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
         setTimer = setTimeout, clearTimer = clearTimeout } = deps
-    const spec = DOCUMENTS[kind]
 
-    return async (request: Request): Promise<Response> => {
-        const start = now()
-        const remaining = () => TOTAL_MS - (now() - start)
-        const headers = new Headers({ Vary: 'Origin', 'Cache-Control': 'no-store' })
-        const fail = (error: LookupFailure) => {
-            if (error.retryAfter !== undefined) headers.set('Retry-After', String(error.retryAfter))
-            return Response.json({ ok: false, error: error.message, code: error.code }, { status: error.status, headers })
-        }
-
-        async function bounded<T>(work: (signal: AbortSignal) => Promise<T>, budget = remaining()): Promise<T> {
-            if (budget <= 0) throw new LookupFailure('TIMEOUT')
-            const started = now()
-            const controller = new AbortController()
-            const timeout = new LookupFailure('TIMEOUT')
-            let timer: ReturnType<typeof setTimeout> | undefined
-            try {
-                const expired = new Promise<never>((_, reject) => {
-                    timer = setTimer(() => { reject(timeout); controller.abort() }, budget)
-                })
-                const value = await Promise.race([expired, work(controller.signal)])
-                if (now() - started >= budget || remaining() <= 0) {
-                    controller.abort()
-                    throw timeout
-                }
-                return value
-            } finally {
-                if (timer !== undefined) clearTimer(timer)
+    function bounded<T>(work: (signal: AbortSignal) => Promise<T>, budgetMs: number): Promise<T> {
+        const controller = new AbortController()
+        let timer: unknown
+        const started = now()
+        const remaining = () => budgetMs - (now() - started)
+        try {
+            const expired = new Promise<never>((_, reject) => {
+                timer = setTimer(() => { reject(new LookupFailure('TIMEOUT')); controller.abort() }, budgetMs)
+            })
+            const value = await Promise.race([expired, work(controller.signal)])
+            if (now() - started >= budgetMs || remaining() <= 0) {
+                controller.abort()
+                throw new LookupFailure('TIMEOUT')
             }
+            return value
+        } finally {
+            if (timer !== undefined) clearTimer(timer)
+        }
+    }
+
+    return async function handler(request: Request): Promise<Response> {
+        const headers = new Headers({ 'Content-Type': 'application/json' })
+        function fail(error: LookupFailure): Response {
+            return Response.json({ ok: false, error: error.message, code: error.code }, { status: error.status, headers })
         }
 
         try {
@@ -136,10 +122,11 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
                 try { return await request.json() } catch { throw new LookupFailure('VALIDATION') }
             })
             const candidate = record(input) ? input[kind] : undefined
-            if (typeof candidate !== 'string' || candidate.length !== spec.length || /[^0-9]/.test(candidate)) {
+            if (typeof candidate !== 'string' || candidate.length !== DOCUMENTS[kind].length || /[^0-9]/.test(candidate)) {
                 throw new LookupFailure('VALIDATION')
             }
             const document: string = candidate
+
             const base = getEnv('SUPABASE_URL')?.trim().replace(/\/+$/, '')
             const anonKey = getEnv('SUPABASE_ANON_KEY')?.trim()
             if (!base || !anonKey) throw new LookupFailure('SECRETS_MISSING')
@@ -174,20 +161,22 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
             if (!await role('is_admin', {}) && !await role('is_rol', { p_rol: 'CAJERO' })) {
                 throw new LookupFailure('FORBIDDEN')
             }
-            // Try keys in order until one works or all are exhausted
-            const keys = [
-                getEnv('FACTILIZA_KEY_1')?.trim(),
-                getEnv('FACTILIZA_KEY_2')?.trim(),
-                getEnv('FACTILIZA_KEY_3')?.trim(),
-            ].filter((k): k is string => Boolean(k?.trim()))
-            if (!keys.length) throw new LookupFailure('SECRETS_MISSING')
 
-            async function attemptWithKey(key: string) {
+            // Token del nuevo proveedor (apisperu.com)
+            const token = getEnv('DNIRUC_TOKEN')?.trim()
+            if (!token) throw new LookupFailure('SECRETS_MISSING')
+
+            const spec = DOCUMENTS[kind]
+            const endpoint = kind === 'dni' ? 'dni' : 'ruc'
+            const url = `https://dniruc.apisperu.com/api/v1/${endpoint}/${document}?token=${encodeURIComponent(token)}`
+
+            async function attempt() {
                 return await bounded(async signal => {
                     let response: Response
                     try {
-                        response = await fetchImpl(`https://api.factiliza.com/v1/${kind}/info/${document}`, {
-                            headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+                        response = await fetchImpl(url, {
+                            method: 'GET',
+                            headers: { Accept: 'application/json' },
                             redirect: 'error', signal,
                         })
                     } catch {
@@ -195,62 +184,62 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
                     }
                     const status = response.status
                     if (status === 429 || status === 503) {
-                        void response.body?.cancel?.().catch(() => {})
+                        try { response.body?.cancel?.() } catch {}
                         return { status, retryAfter: retryAfterSeconds(response.headers.get('Retry-After'), wallNow) } as const
                     }
-                    if (status !== 200 && status !== 404) {
-                        void response.body?.cancel?.().catch(() => {})
-                        throw new LookupFailure(status === 401 || status === 403 ? 'PROVIDER_AUTH' : 'PROVIDER_UNAVAILABLE')
+                    if (status === 401 || status === 403) {
+                        try { response.body?.cancel?.() } catch {}
+                        throw new LookupFailure('PROVIDER_AUTH')
+                    }
+                    if (status === 404) {
+                        // apisperu devuelve 404 si no existe el documento
+                        throw new LookupFailure('NOT_FOUND')
+                    }
+                    if (status !== 200) {
+                        try { response.body?.cancel?.() } catch {}
+                        throw new LookupFailure('PROVIDER_UNAVAILABLE')
                     }
                     let payload: unknown
                     try { payload = await response.json() } catch {
-                        throw new LookupFailure(status === 404 ? 'PROVIDER_UNAVAILABLE' : 'INVALID_JSON')
+                        throw new LookupFailure('INVALID_JSON')
                     }
-                    if (status === 404) throw new LookupFailure(documentedAbsence(payload, kind, document) ? 'NOT_FOUND' : 'PROVIDER_UNAVAILABLE')
-                    if (!record(payload) || payload.status !== 200 || !record(payload.data) || payload.data.numero !== document) {
+                    // Validar estructura mínima según la especificación
+                    if (!record(payload)) throw new LookupFailure('INVALID_RESPONSE')
+                    const numero = kind === 'dni' ? payload.dni : payload.ruc
+                    if (typeof numero !== 'string' || numero.replace(/\D/g, '') !== document) {
                         throw new LookupFailure('INVALID_RESPONSE')
                     }
+                    // Verificar que al menos el primer campo requerido venga con datos
+                    if (!payload[spec.fields[0]]?.trim()) throw new LookupFailure('INVALID_RESPONSE')
                     const data: Record<string, string> = { numero: document }
                     for (const field of spec.fields) {
-                        const value = payload.data[field]
+                        const value = payload[field]
                         if (value === null || value === undefined) continue
-                        if (typeof value !== 'string') throw new LookupFailure('INVALID_RESPONSE')
-                        data[field] = value
+                        if (Array.isArray(value)) {
+                            data[field] = value.join(', ')
+                        } else if (typeof value === 'string') {
+                            data[field] = value
+                        } else {
+                            data[field] = String(value)
+                        }
                     }
-                    if (!data[spec.fields[0]]?.trim()) throw new LookupFailure('INVALID_RESPONSE')
                     return { status, data } as const
                 }, Math.min(remaining(), ATTEMPT_MS))
             }
 
-            let result: { status: number; data?: any; retryAfter?: number | null } | null = null
-            for (const key of keys) {
-                try {
-                    result = await attemptWithKey(key)
-                    if (result.status === 200) break
-                    // If rate limited or service unavailable, retry same key once after backoff
-                    if (result.status === 503 && result.retryAfter !== null) {
-                        const delay = (result.retryAfter ?? 0) * 1000 + 100 + Math.floor(random() * 151)
-                        if (delay <= MAX_RETRY_DELAY_MS && delay + ATTEMPT_MS < remaining()) {
-                            await bounded(() => sleep(delay))
-                            if (remaining() >= ATTEMPT_MS) result = await attemptWithKey(key)
-                            if (result.status === 200) break
-                        }
-                    }
-                    // On auth/token errors, try next key
-                    if (result.status === 401 || result.status === 403) continue
-                    // On other errors, stop trying keys
-                    break
-                } catch (e) {
-                    if (e instanceof LookupFailure && (e.code === 'PROVIDER_AUTH' || e.code === 'NETWORK_ERROR')) {
-                        continue // try next key
-                    }
-                    throw e
+            let result = await attempt()
+            if (result.status === 503 && result.retryAfter !== null) {
+                const delay = (result.retryAfter ?? 0) * 1000 + 100 + Math.floor(random() * 151)
+                if (delay <= MAX_RETRY_DELAY_MS && delay + ATTEMPT_MS < remaining()) {
+                    await bounded(() => sleep(delay))
+                    if (remaining() >= ATTEMPT_MS) result = await attempt()
                 }
             }
-            if (!result || result.status !== 200) {
-                throw new LookupFailure(result?.status === 429 ? 'RATE_LIMITED' : 'PROVIDER_UNAVAILABLE',
-                    result?.status, result?.retryAfter ?? undefined)
+            if (result.status !== 200) {
+                throw new LookupFailure(result.status === 429 ? 'RATE_LIMITED' : 'PROVIDER_UNAVAILABLE',
+                    result.status, result.retryAfter ?? undefined)
             }
+            return Response.json({ ok: true, data: result.data }, { headers })
         } catch (error) {
             return fail(error instanceof LookupFailure ? error : new LookupFailure('INTERNAL'))
         }

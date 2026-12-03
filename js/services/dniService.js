@@ -12,9 +12,9 @@ export const consultarDNI = createDocumentLookup(supabase, {
         celular: lookupText(row.Celular),
     }),
     normalizeEdge: data => ({
-        nombres: lookupText(data.nombres, data.nombre),
-        apellidoPaterno: lookupText(data.apellido_paterno, data.apellidoPaterno, data.paterno, data.apellido),
-        apellidoMaterno: lookupText(data.apellido_materno, data.apellidoMaterno, data.materno),
+        nombres: lookupText(data.nombres),
+        apellidoPaterno: lookupText(data.apellidoPaterno),
+        apellidoMaterno: lookupText(data.apellidoMaterno),
     }),
 })
 
