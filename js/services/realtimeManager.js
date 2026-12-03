@@ -108,7 +108,7 @@ function obtenerCanal(tabla, filtro, eventos) {
 
     const channel = supabase.channel(`realtime:${clave}`)
     const config = {
-        event: eventos?.length ? eventos.join(",") : "*",
+        event: "*",
         schema: "public",
         table: tabla,
     }

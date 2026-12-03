@@ -20,7 +20,12 @@ const PERFIL_SELECT = `
         PERSONA ( Nombre, Ap_Paterno, N_Documento ),
         EMPRESA ( Razon_Social )
     ),
-    USUARIO ( ID_Usuario, Logeo ),
+    USUARIO (
+        ID_Usuario,
+        Logeo,
+        CLIENTE ( PERSONA ( Nombre, Ap_Paterno ) ),
+        EMPLEADO ( PERSONA ( Nombre, Ap_Paterno ) )
+    ),
     APERTURA_CAJA (
         Numero_Turno,
         CAJA ( N_Caja )

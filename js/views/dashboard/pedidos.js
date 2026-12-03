@@ -324,8 +324,16 @@ export async function pedidosController(contenedor) {
     }
 
     function registradoPor(pedido) {
+        // Usar el USUARIO embebido del pedido (trae CLIENTE/EMPLEADO con PERSONA)
+        // como primera opción: así funciona aunque RLS oculte al usuario en listarUsuarios()
+        // Supabase devuelve relaciones anidadas como array, tomar el primer elemento
+        const embebido = pedido.USUARIO?.[0]
+        if (embebido) return nombreUsuario(embebido)
+        // Fallback: mapa local de listarUsuarios()
         const usuario = usuariosPorId.get(pedido.ID_Usuario)
-        return usuario ? nombreUsuario(usuario) : `Usuario #${pedido.ID_Usuario ?? "?"}`
+        if (usuario) return nombreUsuario(usuario)
+        // Último recurso: solo el ID
+        return `Usuario #${pedido.ID_Usuario ?? "?"}`
     }
 
     function iconoBoton(nombre, accion, id, etiqueta, clase = "") {

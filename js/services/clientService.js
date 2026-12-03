@@ -18,6 +18,12 @@ async function crearClienteNatural(datos) {
     return { ok: true, data: resultado.data }
 }
 
+async function crearClienteJuridico(datos) {
+    const resultado = await ClientAdapter.crearClienteJuridico(datos)
+    if (!resultado.ok) return { ok: false, error: resultado.error }
+    return { ok: true, data: resultado.data }
+}
+
 async function actualizarCliente(id, datos) {
     const resultado = await ClientAdapter.actualizar(id, datos)
     if (!resultado.ok) return { ok: false, error: resultado.error }
@@ -46,6 +52,7 @@ export const clientService = {
     listarClientes,
     crearCliente,
     crearClienteNatural,
+    crearClienteJuridico,
     actualizarCliente,
     eliminarCliente,
     listarPersonasDisponibles,

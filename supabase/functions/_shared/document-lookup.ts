@@ -174,10 +174,15 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
             if (!await role('is_admin', {}) && !await role('is_rol', { p_rol: 'CAJERO' })) {
                 throw new LookupFailure('FORBIDDEN')
             }
-            const key = getEnv('FACTILIZA_KEY_1')?.trim() || getEnv('FACTILIZA_KEY_2')?.trim() || getEnv('FACTILIZA_KEY_3')?.trim()
-            if (!key) throw new LookupFailure('SECRETS_MISSING')
+            // Try keys in order until one works or all are exhausted
+            const keys = [
+                getEnv('FACTILIZA_KEY_1')?.trim(),
+                getEnv('FACTILIZA_KEY_2')?.trim(),
+                getEnv('FACTILIZA_KEY_3')?.trim(),
+            ].filter((k): k is string => Boolean(k?.trim()))
+            if (!keys.length) throw new LookupFailure('SECRETS_MISSING')
 
-            async function attempt() {
+            async function attemptWithKey(key: string) {
                 return await bounded(async signal => {
                     let response: Response
                     try {
@@ -190,11 +195,11 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
                     }
                     const status = response.status
                     if (status === 429 || status === 503) {
-                        void response.body?.cancel().catch(() => {})
+                        void response.body?.cancel?.().catch(() => {})
                         return { status, retryAfter: retryAfterSeconds(response.headers.get('Retry-After'), wallNow) } as const
                     }
                     if (status !== 200 && status !== 404) {
-                        void response.body?.cancel().catch(() => {})
+                        void response.body?.cancel?.().catch(() => {})
                         throw new LookupFailure(status === 401 || status === 403 ? 'PROVIDER_AUTH' : 'PROVIDER_UNAVAILABLE')
                     }
                     let payload: unknown
@@ -217,18 +222,35 @@ export function createDocumentHandler(kind: keyof typeof DOCUMENTS, deps: Depend
                 }, Math.min(remaining(), ATTEMPT_MS))
             }
 
-            let result = await attempt()
-            // Only an explicit 503 is replayable, on the same key, with room for a full attempt.
-            if (result.status === 503 && result.retryAfter !== null) {
-                const delay = (result.retryAfter ?? 0) * 1000 + 100 + Math.floor(random() * 151)
-                if (delay <= MAX_RETRY_DELAY_MS && delay + ATTEMPT_MS < remaining()) {
-                    await bounded(() => sleep(delay))
-                    if (remaining() >= ATTEMPT_MS) result = await attempt()
+            let result: { status: number; data?: any; retryAfter?: number | null } | null = null
+            for (const key of keys) {
+                try {
+                    result = await attemptWithKey(key)
+                    if (result.status === 200) break
+                    // If rate limited or service unavailable, retry same key once after backoff
+                    if (result.status === 503 && result.retryAfter !== null) {
+                        const delay = (result.retryAfter ?? 0) * 1000 + 100 + Math.floor(random() * 151)
+                        if (delay <= MAX_RETRY_DELAY_MS && delay + ATTEMPT_MS < remaining()) {
+                            await bounded(() => sleep(delay))
+                            if (remaining() >= ATTEMPT_MS) result = await attemptWithKey(key)
+                            if (result.status === 200) break
+                        }
+                    }
+                    // On auth/token errors, try next key
+                    if (result.status === 401 || result.status === 403) continue
+                    // On other errors, stop trying keys
+                    break
+                } catch (e) {
+                    if (e instanceof LookupFailure && (e.code === 'PROVIDER_AUTH' || e.code === 'NETWORK_ERROR')) {
+                        continue // try next key
+                    }
+                    throw e
                 }
             }
-            if (result.status === 200) return Response.json({ ok: true, data: result.data }, { headers })
-            throw new LookupFailure(result.status === 429 ? 'RATE_LIMITED' : 'PROVIDER_UNAVAILABLE',
-                result.status, result.retryAfter ?? undefined)
+            if (!result || result.status !== 200) {
+                throw new LookupFailure(result?.status === 429 ? 'RATE_LIMITED' : 'PROVIDER_UNAVAILABLE',
+                    result?.status, result?.retryAfter ?? undefined)
+            }
         } catch (error) {
             return fail(error instanceof LookupFailure ? error : new LookupFailure('INTERNAL'))
         }

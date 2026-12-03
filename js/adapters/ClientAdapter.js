@@ -72,6 +72,9 @@ async function eliminar(id) {
    CLIENTE NATURAL RÁPIDO (desde el módulo de ventas)
    Crea PERSONA + CLIENTE vinculada en un solo paso.
    --------------------------------------------------------------- */
+const texto = (valor, max) => String(valor ?? "").trim().slice(0, max) || null
+const digitos = (valor, max) => String(valor ?? "").replace(/\D/g, "").slice(0, max) || null
+
 async function crearClienteNatural(datos) {
     const {
         nombre = "",
@@ -83,35 +86,50 @@ async function crearClienteNatural(datos) {
         usucre = "WEB"
     } = datos
 
-    // 1) Tipo de identidad DNI (o el primero disponible)
+    const documento = digitos(nDocumento, 15)
+    if (!documento) return { ok: false, error: { message: "Ingresa el número de documento" } }
+    if (!String(nombre).trim()) return { ok: false, error: { message: "Ingresa el nombre del cliente" } }
+
+    // 1) Tipo de identidad DNI (no el primero alfabético: sería CARNET EXTRANJERIA)
     const { data: tipoDoc } = await supabase
         .from("TIPO_IDENTIDAD")
         .select("ID_TipoIdentidad")
         .eq("ESTADO", "1")
-        .order("N_TipoIdentidad")
+        .eq("Abreviatura", "DNI")
         .limit(1)
         .maybeSingle()
     if (!tipoDoc?.ID_TipoIdentidad) {
-        return { ok: false, error: { message: "No hay tipo de identidad configurado" } }
+        return { ok: false, error: { message: "No hay tipo de identidad DNI configurado" } }
     }
 
-    // 2) Insertar PERSONA
-    const { data: persona, error: errPersona } = await supabase
+    // 2) Reutilizar la PERSONA si ya existe (evita duplicados y huérfanos)
+    const { data: existente } = await supabase
         .from("PERSONA")
-        .insert({
-            ID_TipoIdentidad: Number(tipoDoc.ID_TipoIdentidad),
-            N_Documento: String(nDocumento || "").trim() || null,
-            Nombre: String(nombre || "").trim() || null,
-            Ap_Paterno: String(apPaterno || "").trim() || null,
-            Ap_Materno: apMaterno ? String(apMaterno).trim() || null : null,
-            EMAIL: String(email || "").trim() || null,
-            Celular: String(celular || "").trim() || null,
-            USUCRE: String(usucre).substring(0, 30),
-            ESTADO: "1",
-        })
-        .select()
+        .select("ID_Persona")
+        .eq("N_Documento", documento)
+        .limit(1)
         .maybeSingle()
-    if (errPersona) return { ok: false, error: errPersona }
+
+    let persona = existente
+    if (!persona) {
+        const { data, error } = await supabase
+            .from("PERSONA")
+            .insert({
+                ID_TipoIdentidad: Number(tipoDoc.ID_TipoIdentidad),
+                N_Documento: documento,
+                Nombre: texto(nombre, 80),
+                Ap_Paterno: texto(apPaterno, 80),
+                Ap_Materno: texto(apMaterno, 80),
+                EMAIL: texto(email, 50),
+                Celular: digitos(celular, 9),
+                USUCRE: String(usucre).substring(0, 30),
+                ESTADO: "1",
+            })
+            .select()
+            .maybeSingle()
+        if (error) return { ok: false, error }
+        persona = data
+    }
 
     // 3) Insertar CLIENTE (Tipo_Cliente = 'N' persona natural)
     const { data: cliente, error: errCliente } = await supabase
@@ -129,7 +147,63 @@ async function crearClienteNatural(datos) {
     return { ok: true, data: { ...cliente, persona } }
 }
 
-export const ClientAdapter = { listar, crear, actualizar, eliminar, listarPersonas, listarEmpresas, crearClienteNatural }
+/* Cliente jurídico rápido (RUC desde ventas): EMPRESA + CLIENTE. */
+async function crearClienteJuridico(datos) {
+    const {
+        ruc = null,
+        razonSocial = "",
+        direccion = null,
+        telefono = null,
+        email = null,
+        usucre = "WEB"
+    } = datos
+
+    const numero = digitos(ruc, 11)
+    if (!numero || numero.length !== 11) return { ok: false, error: { message: "El RUC debe tener 11 dígitos" } }
+    if (!String(razonSocial).trim()) return { ok: false, error: { message: "Ingresa la razón social" } }
+
+    const { data: existente } = await supabase
+        .from("EMPRESA")
+        .select("ID_Empresa")
+        .eq("RUC", numero)
+        .limit(1)
+        .maybeSingle()
+
+    let empresa = existente
+    if (!empresa) {
+        const { data, error } = await supabase
+            .from("EMPRESA")
+            .insert({
+                RUC: numero,
+                Razon_Social: texto(razonSocial, 140),
+                Direccion: texto(direccion, 150),
+                Telefono: texto(telefono, 15),
+                EMAIL: texto(email, 50),
+                USUCRE: String(usucre).substring(0, 30),
+                ESTADO: "1",
+            })
+            .select()
+            .maybeSingle()
+        if (error) return { ok: false, error }
+        empresa = data
+    }
+
+    const { data: cliente, error: errCliente } = await supabase
+        .from("CLIENTE")
+        .insert({
+            ID_Empresa: empresa.ID_Empresa,
+            Tipo_Cliente: "J",
+            USUCRE: String(usucre).substring(0, 30),
+            ESTADO: "1",
+        })
+        .select()
+        .maybeSingle()
+    if (errCliente) return { ok: false, error: errCliente }
+
+    return { ok: true, data: { ...cliente, empresa } }
+}
+
+export const ClientAdapter = { listar, crear, actualizar, eliminar, listarPersonas, listarEmpresas, crearClienteNatural, crearClienteJuridico }
 
 async function listarPersonas() {
     const { data, error } = await supabase

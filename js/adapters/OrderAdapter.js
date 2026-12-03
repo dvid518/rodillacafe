@@ -25,7 +25,9 @@ const PERFIL_SELECT = `
     ),
     USUARIO (
         ID_Usuario,
-        Logeo
+        Logeo,
+        CLIENTE ( PERSONA ( Nombre, Ap_Paterno ) ),
+        EMPLEADO ( PERSONA ( Nombre, Ap_Paterno ) )
     ),
     CLIENTE (
         ID_Cliente,

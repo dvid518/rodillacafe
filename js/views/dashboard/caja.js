@@ -3,6 +3,7 @@ import { authService } from "../../services/authService.js"
 import { icono } from "../../components/Icon.js"
 import { notifySuccess, notifyError, notifyWarning } from "../../utils/notify.js"
 import { escaparHTML, formatearPrecio, formatearFecha } from "../../utils/format.js"
+import { nombreUsuario } from "./crud-comun.js"
 
 export async function cajaController(contenedor) {
     const [sesion] = await Promise.all([
@@ -191,7 +192,7 @@ export async function cajaController(contenedor) {
                     </div>
                 </div>
                 <div style="font-size:13px; color:var(--text-muted); margin-top: var(--space-sm);">
-                    Usuario: ${escaparHTML(aperturaAbierta.USUARIO?.[0]?.Logeo || aperturaAbierta.USUARIO?.Logeo || "-")} — Situación: <span style="text-transform:uppercase;">${aperturaAbierta.Situacion}</span>
+                    Usuario: ${escaparHTML((aperturaAbierta.USUARIO?.[0] ? nombreUsuario(aperturaAbierta.USUARIO[0]) : (aperturaAbierta.USUARIO?.Logeo || "-")))} — Situación: <span style="text-transform:uppercase;">${aperturaAbierta.Situacion}</span>
                 </div>
             `
         } else {

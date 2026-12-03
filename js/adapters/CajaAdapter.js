@@ -6,7 +6,12 @@ const APERTURA_SELECT = `
     Monto_Sistema, Monto_Declarado, Diferencia, Situacion,
     Observacion,
     CAJA ( ID_Caja, N_Caja ),
-    USUARIO!FK_APERCAJA_USUARIO ( ID_Usuario, Logeo )
+    USUARIO!FK_APERCAJA_USUARIO (
+        ID_Usuario,
+        Logeo,
+        CLIENTE ( PERSONA ( Nombre, Ap_Paterno ) ),
+        EMPLEADO ( PERSONA ( Nombre, Ap_Paterno ) )
+    )
 `
 
 const MOVIMIENTO_SELECT = `

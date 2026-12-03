@@ -97,6 +97,7 @@ export async function ventasController(contenedor) {
         await abrirNuevo()
     })
     const btnNuevoCliente = modalEl.querySelector("#ventas-nuevo-cliente")
+    btnNuevoCliente?.addEventListener("click", crearClienteRapido)
     const cajaEstado = modalEl.querySelector("#ventas-caja-estado")
     const titulo = modalEl.querySelector("#ventas-modal-titulo")
 
@@ -164,6 +165,7 @@ export async function ventasController(contenedor) {
     const detId = detModalEl.querySelector("#det-venta-id")
     const detFecha = detModalEl.querySelector("#det-venta-fecha")
     const detCliente = detModalEl.querySelector("#det-venta-cliente")
+    const detCajero = detModalEl.querySelector("#det-venta-cajero")
     const detDocumento = detModalEl.querySelector("#det-venta-documento")
     const detMetodo = detModalEl.querySelector("#det-venta-metodo")
     const detTotal = detModalEl.querySelector("#det-venta-total")
@@ -172,6 +174,9 @@ export async function ventasController(contenedor) {
     const detIgv = detModalEl.querySelector("#det-igv")
     const detTotalLabel = detModalEl.querySelector("#det-total")
     const btnDetCerrar = detModalEl.querySelector("#ventas-detalle-cerrar")
+
+    /* Cajero actual en el modal de nueva venta */
+    const elCajeroNombre = modalEl.querySelector("#venta-cajero-nombre")
 
     /* ---------- catálogos de caja ---------- */
 
@@ -590,6 +595,13 @@ export async function ventasController(contenedor) {
 
         cambiarTipoDocumento()
 
+        // Mostrar nombre del cajero/usuario actual en el modal
+        if (elCajeroNombre) {
+            const logeoActual = sesion.ok ? (sesion.data?.Logeo || sesion.data?.email) : null
+            const usuarioActual = usuarios?.find(u => u.Logeo === logeoActual)
+            elCajeroNombre.textContent = usuarioActual ? nombreUsuario(usuarioActual) : (logeoActual || "—")
+        }
+
         // Si venimos de "Guardar y procesar venta" desde Pedidos, preseleccionar ese pedido
         const idPedidoPreseleccionado = sessionStorage.getItem("rodilla:pedido_para_venta")
         if (idPedidoPreseleccionado) {
@@ -838,6 +850,53 @@ export async function ventasController(contenedor) {
         if (campoClienteEncontrado) campoClienteEncontrado.hidden = false
     }
 
+    function mostrarAgregarCliente(doc, data, esRUC, motivo) {
+        const nombre = esRUC
+            ? data.razonSocial || data.nombreComercial || ""
+            : `${data.nombres || ""} ${data.apellidoPaterno || ""} ${data.apellidoMaterno || ""}`.trim()
+        clienteExternoPendiente = { doc, data, tipo: esRUC ? "ruc" : "dni" }
+        if (btnAgregarCliente) {
+            btnAgregarCliente.hidden = false
+            btnAgregarCliente.textContent = textoAgregarCliente
+        }
+        if (avisoAgregarTitulo) avisoAgregarTitulo.textContent = "Cliente no registrado en la base de datos"
+        if (avisoAgregarMensaje) {
+            avisoAgregarMensaje.innerHTML = `
+                Se encontró: <strong>${escaparHTML(nombre)}</strong> (${esRUC ? "RUC" : "DNI"}: ${doc}).<br>
+                ${motivo || "Usa «Agregar cliente» para registrarlo antes de continuar."}
+            `
+        }
+        if (avisoAgregarCliente) avisoAgregarCliente.hidden = false
+        if (avisoDocumento) avisoDocumento.hidden = true
+        if (campoClienteEncontrado) campoClienteEncontrado.hidden = true
+    }
+
+    /* El proveedor no encontró el documento: permitir completarlo a mano. */
+    function mostrarAgregarClienteManual(doc, esRUC) {
+        clienteExternoPendiente = { doc, data: {}, tipo: esRUC ? "ruc" : "dni" }
+        if (btnAgregarCliente) {
+            btnAgregarCliente.hidden = false
+            btnAgregarCliente.textContent = textoAgregarCliente
+        }
+        if (avisoAgregarTitulo) avisoAgregarTitulo.textContent = "Documento no encontrado"
+        if (avisoAgregarMensaje) {
+            const campo = (id, label, extra = "") => `
+                <label style="display:block; margin-top:var(--space-xs);">${label}
+                    <input class="input input--sm" type="text" id="${id}" ${extra}>
+                </label>`
+            avisoAgregarMensaje.innerHTML = `
+                No se encontró información para el ${esRUC ? "RUC" : "DNI"} <strong>${escaparHTML(doc)}</strong>.
+                Completa los datos y usa «Agregar cliente».
+                ${esRUC
+                    ? campo("venta-manual-razon", "Razón social *")
+                    : campo("venta-manual-nombre", "Nombres *") + campo("venta-manual-apellido", "Apellido paterno *")}
+            `
+        }
+        if (avisoAgregarCliente) avisoAgregarCliente.hidden = false
+        if (avisoDocumento) avisoDocumento.hidden = true
+        if (campoClienteEncontrado) campoClienteEncontrado.hidden = true
+    }
+
     async function buscarDocumento() {
         if (!lookupVigente || modalEl.hidden || btnBuscarDocumento.disabled || creandoCliente) return
         const tipo = tipoDocumentoActivo()
@@ -868,6 +927,14 @@ export async function ventasController(contenedor) {
             if (!request.current()) return
 
             if (!resultado.ok) {
+                // Proveedor caído/sin token o documento no encontrado: el alta
+                // manual sigue siendo válida para no bloquear la venta.
+                const codigo = resultado.error?.code
+                if (codigo !== "AUTH_REQUIRED" && codigo !== "FORBIDDEN") {
+                    mostrarAgregarClienteManual(doc, esRUC)
+                    notifyWarning(resultado.error?.message || "No se encontró el documento. Completa los datos para registrarlo.")
+                    return
+                }
                 if (avisoDocumento) {
                     avisoDocumento.textContent = resultado.error?.message || "No se encontró el documento"
                     avisoDocumento.style.color = "var(--state-danger)"
@@ -881,12 +948,7 @@ export async function ventasController(contenedor) {
 
             if (data.yaExiste) {
                 if (!clienteEncontrado) {
-                    if (avisoDocumento) {
-                        avisoDocumento.textContent = "El documento existe en la base de datos pero no tiene cliente asociado"
-                        avisoDocumento.style.color = "var(--state-danger)"
-                        avisoDocumento.hidden = false
-                    }
-                    notifyError("El documento existe en la base de datos pero no tiene cliente asociado")
+                    mostrarAgregarCliente(doc, data, esRUC, "El documento ya está registrado. Usa «Agregar cliente» para vincularlo.")
                     return
                 }
                 clientePorDocumento = clienteEncontrado
@@ -908,26 +970,8 @@ export async function ventasController(contenedor) {
                 notifySuccess("Cliente encontrado")
                 if (avisoAgregarCliente) avisoAgregarCliente.hidden = true
             } else {
-                // No existe en BD: mostrar aviso HTML debajo del documento
-                const nombre = esRUC
-                    ? data.razonSocial || data.nombreComercial || ""
-                    : `${data.nombres || ""} ${data.apellidoPaterno || ""} ${data.apellidoMaterno || ""}`.trim()
-
-                // A RUC is not a natural person. Use the existing company/client
-                // registration screens instead of adding a coupled write to lookup.
-                clienteExternoPendiente = esRUC ? null : { doc, data }
-                if (btnAgregarCliente) btnAgregarCliente.hidden = esRUC
-
-                if (avisoAgregarTitulo) avisoAgregarTitulo.textContent = "Cliente no registrado en la base de datos"
-                if (avisoAgregarMensaje) {
-                    avisoAgregarMensaje.innerHTML = `
-                        Se encontró: <strong>${escaparHTML(nombre)}</strong> (${esRUC ? "RUC" : "DNI"}: ${doc}).<br>
-                        ${esRUC ? "Solicita a un administrador que registre la empresa y su cliente jurídico antes de continuar." : "Usa «Agregar cliente» para registrarlo antes de continuar."}
-                    `
-                }
-                if (avisoAgregarCliente) avisoAgregarCliente.hidden = false
-                if (avisoDocumento) avisoDocumento.hidden = true
-                if (campoClienteEncontrado) campoClienteEncontrado.hidden = true
+                // No existe en BD: ofrecer alta tanto para DNI como para RUC.
+                mostrarAgregarCliente(doc, data, esRUC)
                 return
             }
         } catch {
@@ -1115,6 +1159,10 @@ export async function ventasController(contenedor) {
         detId.textContent = `#${venta.ID_Venta}`
         detFecha.textContent = fecha
         detCliente.textContent = nombreCliente
+        if (detCajero) {
+            const usuarioVenta = venta.USUARIO?.[0]
+            detCajero.textContent = usuarioVenta ? nombreUsuario(usuarioVenta) : (venta.ID_Usuario ? `Usuario #${venta.ID_Usuario}` : "—")
+        }
         if (detDocumento) detDocumento.textContent = tipoDocumentoDe(venta)
         if (detMetodo) detMetodo.textContent = metodoPagoDe(venta)
         detTotal.textContent = `S/ ${total.toFixed(2)}`
@@ -1358,20 +1406,38 @@ export async function ventasController(contenedor) {
     btnAgregarCliente?.addEventListener("click", async () => {
         const pendiente = clienteExternoPendiente
         if (!lookupVigente || !pendiente || creandoCliente) return
-        const { doc, data } = pendiente
+        let { doc, data, tipo } = pendiente
         const vigente = () => lookupVigente && !modalEl.hidden && clienteExternoPendiente === pendiente &&
-            inDocumento.value === doc && tipoDocumentoActivo() === "dni"
+            inDocumento.value === doc && tipoDocumentoActivo() === tipo
         if (!vigente()) return
+
+        // Si el documento no se encontró, los datos se completan en el aviso.
+        if (tipo === "ruc" && !data.razonSocial && !data.nombreComercial) {
+            const razonSocial = modalEl.querySelector("#venta-manual-razon")?.value?.trim() || ""
+            if (!razonSocial) return notifyWarning("Ingresa la razón social")
+            data = { ...data, razonSocial }
+        }
+        if (tipo === "dni" && !data.nombres) {
+            const nombres = modalEl.querySelector("#venta-manual-nombre")?.value?.trim() || ""
+            const apellidoPaterno = modalEl.querySelector("#venta-manual-apellido")?.value?.trim() || ""
+            if (!nombres || !apellidoPaterno) return notifyWarning("Ingresa nombres y apellido paterno")
+            data = { ...data, nombres, apellidoPaterno }
+        }
         creandoCliente = true
         btnAgregarCliente.disabled = true
         btnAgregarCliente.textContent = "Agregando..."
 
         let nuevo
         try {
-            const cliente = await clientService.crearClienteNatural({
-                nDocumento: doc, nombre: data.nombres, apPaterno: data.apellidoPaterno,
-                apMaterno: data.apellidoMaterno, email: data.email, celular: data.celular, usucre,
-            })
+            const cliente = tipo === "ruc"
+                ? await clientService.crearClienteJuridico({
+                    ruc: doc, razonSocial: data.razonSocial || data.nombreComercial,
+                    direccion: data.direccion, telefono: data.telefono, email: data.email, usucre,
+                })
+                : await clientService.crearClienteNatural({
+                    nDocumento: doc, nombre: data.nombres, apPaterno: data.apellidoPaterno,
+                    apMaterno: data.apellidoMaterno, email: data.email, celular: data.celular, usucre,
+                })
             if (cliente.ok) nuevo = cliente.data
         } catch {
             // Keep public feedback independent of database error text.
@@ -1388,15 +1454,26 @@ export async function ventasController(contenedor) {
         }
 
         documentoResuelto = doc
-        clientePorDocumento = {
-            ID_Cliente: nuevo.ID_Cliente,
-            Tipo_Cliente: "N",
-            PERSONA: [{ Nombre: data.nombres || "", Ap_Paterno: data.apellidoPaterno || "", Ap_Materno: data.apellidoMaterno || "", N_Documento: doc }],
-            EMPRESA: null
+        if (tipo === "ruc") {
+            clientePorDocumento = {
+                ID_Cliente: nuevo.ID_Cliente,
+                Tipo_Cliente: "J",
+                PERSONA: null,
+                EMPRESA: [{ RUC: doc, Razon_Social: data.razonSocial || data.nombreComercial || "" }]
+            }
+            clienteNombreEl.textContent = data.razonSocial || data.nombreComercial || "Empresa"
+            clienteDocEl.textContent = `RUC: ${doc}`
+        } else {
+            clientePorDocumento = {
+                ID_Cliente: nuevo.ID_Cliente,
+                Tipo_Cliente: "N",
+                PERSONA: [{ Nombre: data.nombres || "", Ap_Paterno: data.apellidoPaterno || "", Ap_Materno: data.apellidoMaterno || "", N_Documento: doc }],
+                EMPRESA: null
+            }
+            clienteNombreEl.textContent = `${data.nombres || ""} ${data.apellidoPaterno || ""}`.trim()
+            clienteDocEl.textContent = `DNI: ${doc}`
         }
         clienteIdInput.value = nuevo.ID_Cliente
-        clienteNombreEl.textContent = `${data.nombres || ""} ${data.apellidoPaterno || ""}`.trim()
-        clienteDocEl.textContent = `DNI: ${doc}`
         if (avisoDocumento) {
             avisoDocumento.textContent = "Cliente creado y listo para facturar"
             avisoDocumento.style.color = "var(--state-success)"
